@@ -1,0 +1,54 @@
+name: halal_scanner
+description: "A new Flutter project."
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.9.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  cupertino_icons: ^1.0.8
+  get: ^4.7.3
+  flutter_svg: ^2.2.3
+  firebase_core: ^4.2.1
+  firebase_auth: ^6.1.2
+  cloud_firestore: ^6.1.0
+  intl_phone_number_input: ^0.7.5
+  geolocator: ^14.0.2
+  permission_handler: ^12.0.1
+  firebase_messaging: ^16.0.4
+  image_picker: ^1.2.1
+  geocoding: ^4.0.0
+  mobile_scanner: ^7.1.3
+  get_storage: ^2.1.1
+  shared_preferences: ^2.5.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  flutter_launcher_icons: ^0.13.1
+
+flutter_icons:
+  android: true
+  ios: true
+  image_path: "assets/logo.jpg"
+  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_foreground: "assets/logo.jpg"
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/logo.jpg
+    - assets/onboard1.svg
+    - assets/onboard2.svg
+    - assets/onboard3.svg
+    - assets/whatsapp.svg
+    - assets/sms.svg
+    - assets/images/
+    - assets/logo.png

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "727344337138",
+    "project_id": "halalscans",
+    "storage_bucket": "halalscans.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:727344337138:android:0f9ff2b8f3aa71f8a2406b",
+        "android_client_info": {
+          "package_name": "com.example.halal_scanner"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAl9U2BDPAOCWhXAm3nHiWHBq9NI_pHewk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
