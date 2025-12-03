@@ -19,7 +19,28 @@ class ProfileController extends GetxController {
 
   final profileImage = Rx<File?>(null);
   final base64Image = ''.obs;
+  // Add this in ProfileController
+  var selectedCountryCode = '+92'.obs; // Default Pakistan
+
   final ImagePicker _picker = ImagePicker();
+
+  // Example city list
+  final cities = ["Karachi", "Lahore", "Islamabad", "Multan", "Rawalpindi"];
+  final selectedCity = Rx<String?>(null);
+
+  @override
+  @override
+  void onInit() {
+    super.onInit();
+
+    // Auto-fill phone number and country code from OTP screen
+    if (Get.arguments != null) {
+      final args = Get.arguments!;
+      contactCtrl.text = args['phone'] ?? '';
+      selectedCountryCode.value = args['countryCode'] ?? '+92';
+    }
+  }
+
 
   Future<bool> requestPermissions(ImageSource source) async {
     if (Platform.isAndroid) {
@@ -30,7 +51,6 @@ class ProfileController extends GetxController {
           return false;
         }
       } else if (source == ImageSource.gallery) {
-        // Android 13+
         if (await Permission.photos.isRestricted || await Permission.photos.isDenied) {
           final status = await Permission.photos.request();
           if (!status.isGranted) {
@@ -38,24 +58,16 @@ class ProfileController extends GetxController {
             return false;
           }
         }
-
-        // Android <= 12
-        if (Platform.operatingSystemVersion.contains("Android 12") ||
-            Platform.operatingSystemVersion.contains("Android 11") ||
-            Platform.operatingSystemVersion.contains("Android 10") ||
-            Platform.operatingSystemVersion.contains("Android 9")) {
-          final status = await Permission.storage.request();
-          if (!status.isGranted) {
-            showSnack("Permission Denied", "Storage permission required");
-            return false;
-          }
+        final status = await Permission.storage.request();
+        if (!status.isGranted) {
+          showSnack("Permission Denied", "Storage permission required");
+          return false;
         }
       }
     }
     return true;
   }
 
-  /// ---------------- IMAGE PICKING ----------------
   Future<void> pickImage(ImageSource source) async {
     try {
       if (!await requestPermissions(source)) return;
@@ -67,10 +79,7 @@ class ProfileController extends GetxController {
         maxWidth: 1080,
       );
 
-      if (picked == null) {
-        showSnack("Cancelled", "No image selected");
-        return;
-      }
+      if (picked == null) return;
 
       profileImage.value = File(picked.path);
       final bytes = await File(picked.path).readAsBytes();
@@ -81,41 +90,6 @@ class ProfileController extends GetxController {
     }
   }
 
-
-  /// ---------------- PERMISSIONS ----------------
-  Future<bool> _requestPermissions(ImageSource source) async {
-    if (Platform.isAndroid) {
-      // Camera permission (if using camera)
-      if (source == ImageSource.camera) {
-        final status = await Permission.camera.request();
-        if (!status.isGranted) {
-          showSnack("Permission Denied", "Camera permission required");
-          return false;
-        }
-      }
-
-      // Storage / gallery permissions
-      if (source == ImageSource.gallery) {
-        // Android 13+
-        if (await Permission.photos.isRestricted || await Permission.photos.isDenied) {
-          final status = await Permission.photos.request();
-          if (!status.isGranted) {
-            showSnack("Permission Denied", "Gallery permission required");
-            return false;
-          }
-        }
-        // Android <= 12
-        final status = await Permission.storage.request();
-        if (!status.isGranted) {
-          showSnack("Permission Denied", "Storage permission required");
-          return false;
-        }
-      }
-    }
-
-    return true;
-  }
-
   String _getMimeType(String path) {
     final ext = path.split('.').last.toLowerCase();
     if (ext == "png") return "png";
@@ -123,12 +97,6 @@ class ProfileController extends GetxController {
     return "jpeg";
   }
 
-  void clearImage() {
-    profileImage.value = null;
-    base64Image.value = '';
-  }
-
-  /// ---------------- EMAIL VALIDATOR ----------------
   String? validateEmail(String? v) {
     if (v == null || v.trim().isEmpty) return "Email is required";
     final regex = RegExp(r'^[\w\.-]+@([\w-]+\.)+[\w-]{2,4}$');
@@ -136,27 +104,22 @@ class ProfileController extends GetxController {
     return null;
   }
 
-  /// ---------------- SAVE PROFILE ----------------
   Future<void> saveAndContinue() async {
-    if (!formKey.currentState!.validate()) {
-      showSnack("Error", "Please fix the errors");
+    if (!formKey.currentState!.validate() || selectedCity.value == null) {
+      showSnack("Error", "Please fill all required fields");
       return;
     }
 
     isLoading.value = true;
 
-    // Simulate saving process
+    // Simulate save delay
     await Future.delayed(const Duration(seconds: 1));
 
     isLoading.value = false;
 
-    // Show success snackbar
     showSnack("Success", "Profile saved successfully!");
-
-    // Navigate to HomeScreen and remove ProfileScreen from stack
-    Get.offAllNamed('/home'); // OR Get.offAll(() => HomeScreen());
+    Get.offAllNamed('/home');
   }
-
 
   void showSnack(String title, String message) {
     Get.snackbar(

@@ -9,7 +9,7 @@ import '../../scanner/views/scanner_view.dart';
 
 
 class HomeController extends GetxController {
-  var selectedIndex = 0.obs;
+  // Remove selectedIndex - now handled by BottomNavbarController
   var location = 'Fetching location...'.obs;
   var isSearching = false.obs;
   var searchQuery = ''.obs;
@@ -26,15 +26,11 @@ class HomeController extends GetxController {
   void onInit() {
     super.onInit();
     print('HomeController initialized');
-    // Load products first before fetching location
     _initializeController();
   }
 
-  /// Initialize controller and load data
   Future<void> _initializeController() async {
-    // Load saved products first
     await loadRecentlyScanned();
-    // Then fetch location
     fetchLocation();
   }
 
@@ -50,7 +46,6 @@ class HomeController extends GetxController {
     super.onClose();
   }
 
-  /// Load recently scanned products from SharedPreferences
   Future<void> loadRecentlyScanned() async {
     try {
       print('Loading recently scanned products...');
@@ -71,7 +66,6 @@ class HomeController extends GetxController {
     }
   }
 
-  /// Save recently scanned products to SharedPreferences
   Future<void> saveRecentlyScanned() async {
     try {
       print('=== SAVING RECENTLY SCANNED ===');
@@ -87,7 +81,6 @@ class HomeController extends GetxController {
       if (success) {
         print('✅ Products saved successfully');
 
-        // Verify by reading back
         final String? verification = prefs.getString('recently_scanned');
         if (verification != null) {
           print('✅ Verification successful - data exists in storage');
@@ -105,13 +98,11 @@ class HomeController extends GetxController {
     }
   }
 
-  /// Add a new scanned product to the list
   void addScannedProduct(Map<String, dynamic> productData) {
     print('HomeController: Adding scanned product');
     print('Product name: ${productData['product_name']}');
     print('Current list size: ${recentlyScanned.length}');
 
-    // Create product entry
     final newProduct = {
       'title': productData['product_name'] ?? 'Unknown Product',
       'subtitle': _getHalalStatus(productData),
@@ -125,31 +116,25 @@ class HomeController extends GetxController {
 
     print('Created product entry: ${newProduct['title']}');
 
-    // Check if product already exists (by barcode)
     final existingIndex = recentlyScanned.indexWhere(
             (p) => p['barcode'] == newProduct['barcode'] && newProduct['barcode'].isNotEmpty
     );
 
     if (existingIndex != -1) {
       print('Product exists at index $existingIndex, updating...');
-      // Update existing product (move to top)
       recentlyScanned.removeAt(existingIndex);
     }
 
-    // Add to the beginning of the list
     recentlyScanned.insert(0, newProduct);
     print('Product added. New list size: ${recentlyScanned.length}');
 
-    // Keep only last 20 items
     if (recentlyScanned.length > 20) {
       recentlyScanned.removeRange(20, recentlyScanned.length);
       print('Trimmed list to 20 items');
     }
 
-    // Save to local storage
     saveRecentlyScanned();
 
-    // Show success message
     Get.snackbar(
       "Product Added",
       "${newProduct['title']} added to recently scanned",
@@ -163,7 +148,6 @@ class HomeController extends GetxController {
     );
   }
 
-  /// Determine halal status from product data
   String _getHalalStatus(Map<String, dynamic> productData) {
     final labels = productData['labels']?.toString().toLowerCase() ?? '';
     final ingredients = productData['ingredients_text']?.toString().toLowerCase() ?? '';
@@ -181,7 +165,6 @@ class HomeController extends GetxController {
     }
   }
 
-  /// Get status icon based on halal status
   IconData _getStatusIcon(Map<String, dynamic> productData) {
     final status = _getHalalStatus(productData);
 
@@ -194,7 +177,6 @@ class HomeController extends GetxController {
     }
   }
 
-  /// Get status color based on halal status
   Color _getStatusColor(Map<String, dynamic> productData) {
     final status = _getHalalStatus(productData);
 
@@ -207,7 +189,6 @@ class HomeController extends GetxController {
     }
   }
 
-  /// Clear all recently scanned products
   Future<void> clearRecentlyScanned() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -228,7 +209,6 @@ class HomeController extends GetxController {
     }
   }
 
-  /// Remove a specific product from recently scanned
   void removeScannedProduct(int index) {
     if (index >= 0 && index < recentlyScanned.length) {
       final product = recentlyScanned[index];
@@ -252,13 +232,6 @@ class HomeController extends GetxController {
     isNotificationOpen.value = !isNotificationOpen.value;
   }
 
-  void changeTab(int index) {
-    selectedIndex.value = index;
-    if (isSearching.value) {
-      toggleSearch();
-    }
-  }
-
   void toggleSearch() {
     isSearching.value = !isSearching.value;
     if (!isSearching.value) {
@@ -271,7 +244,6 @@ class HomeController extends GetxController {
     searchQuery.value = query;
   }
 
-  /// Enhanced scan action with product detail navigation
   void scanAction() async {
     print('Scan action triggered');
 
@@ -282,14 +254,11 @@ class HomeController extends GetxController {
     if (result != null && result.toString().isNotEmpty) {
       print("Scanned Barcode: $result");
 
-      // Navigate to product detail screen and wait for it to close
       await Get.to(() => ProductDetailScreen(barcode: result.toString()));
 
-      // Reload the recently scanned list when coming back
       print('Returned from product detail. Reloading list...');
       await loadRecentlyScanned();
 
-      // Force UI update
       recentlyScanned.refresh();
       print('List reloaded. Count: ${recentlyScanned.length}');
     } else {
@@ -297,14 +266,12 @@ class HomeController extends GetxController {
     }
   }
 
-  /// Navigate to product detail when clicking on recently scanned item
   void openProductDetail(String barcode) {
     if (barcode.isNotEmpty) {
       Get.to(() => ProductDetailScreen(barcode: barcode));
     }
   }
 
-  /// Filter products based on search query
   List<Map<String, dynamic>> get filteredProducts {
     if (searchQuery.value.isEmpty) {
       return recentlyScanned;
@@ -318,7 +285,6 @@ class HomeController extends GetxController {
     }).toList();
   }
 
-  /// Real-time Location Fetching
   void fetchLocation() async {
     try {
       isLoadingLocation.value = true;

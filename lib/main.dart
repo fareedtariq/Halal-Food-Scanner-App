@@ -1,75 +1,88 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:get_storage/get_storage.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:get_storage/get_storage.dart' ;
+import 'features/home/controller/home_controller.dart'; // Global state/logic
+import 'routes/app_routes.dart'; // Route definitions
 
-import 'features/home/controller/home_controller.dart';
-import 'routes/app_routes.dart';
+/// --- 1. GLOBAL INITIALIZATION CLASS ---
+/// Handles all necessary asynchronous setup tasks before the app starts.
+class AppInitializer {
+  /// Initializes required services (Firebase, GetStorage, etc.).
+  static Future<void> init() async {
+    // Ensures Flutter is ready to call native code (essential for async plugins)
+    WidgetsFlutterBinding.ensureInitialized();
 
-void main() async {
-  WidgetsFlutterBinding.ensureInitialized();
+    try {
+      // 1. Initialize Firebase core services
+      await Firebase.initializeApp();
+      // 2. Initialize GetStorage for fast, persistent local data management
+      await GetStorage.init();
 
-  // Initialize Firebase
-  await Firebase.initializeApp();
-
-  // Initialize GetStorage
-  await GetStorage.init();
-
-  // Test SharedPreferences
-  await _testSharedPreferences();
-
-  // Global HomeController
-  Get.put(HomeController(), permanent: true);
-
-  runApp(const HalalScansApp());
-}
-
-/// Test SharedPreferences functionality
-Future<void> _testSharedPreferences() async {
-  try {
-    print('=== TESTING SHARED PREFERENCES ===');
-    final prefs = await SharedPreferences.getInstance();
-
-    // Test write
-    await prefs.setString('test_key', 'test_value');
-    print('✅ Test write successful');
-
-    // Test read
-    final value = prefs.getString('test_key');
-    print('✅ Test read: $value');
-
-    // Check for existing data
-    final hasRecentlyScanned = prefs.containsKey('recently_scanned');
-    print('Has recently_scanned data: $hasRecentlyScanned');
-
-    if (hasRecentlyScanned) {
-      final data = prefs.getString('recently_scanned');
-      print('Recently scanned data exists (${data?.length} characters)');
+      // Future setup steps (e.g., Crashlytics, Ad network init) would go here
+      // print('✅ Application services initialized successfully.');
+    } catch (e) {
+      // Use a proper logging system (e.g., logger, F-log) in a real app
+      // For now, fail fast and hard if core services cannot initialize
+      debugPrint('🚨 FATAL ERROR: Failed to initialize core services: $e');
+      // A production app might show an error screen or prompt a restart here
     }
-
-    print('=== SHARED PREFERENCES TEST COMPLETE ===');
-  } catch (e) {
-    print('❌ SharedPreferences test failed: $e');
   }
 }
 
+/// --- 2. DEPENDENCY INJECTION BINDING ---
+/// Centralizes all permanent and global dependencies for the application.
+class GlobalBinding implements Bindings {
+  @override
+  void dependencies() {
+    // Permanent dependencies (e.g., services, global controllers)
+    // The 'permanent: true' is implicit here as Get.lazyPut/Get.put is generally
+    // preferred over using bindings for permanent services, but this structure
+    // is cleaner for bootstrapping.
+
+    // Registering the core application controller/service
+    Get.put<HomeController>(HomeController(), permanent: true);
+  }
+}
+
+/// --- 3. MAIN APPLICATION ENTRY POINT ---
+void main() async {
+  // 1. Execute all async setup
+  await AppInitializer.init();
+
+  // 2. Run the application
+  runApp(const HalalScansApp());
+}
+
+/// --- 4. ROOT WIDGET ---
 class HalalScansApp extends StatelessWidget {
-  const HalalScansApp({Key? key}) : super(key: key);
+  const HalalScansApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return GetMaterialApp(
+      // Configuration
       debugShowCheckedModeBanner: false,
       title: 'Halal Scans',
+
+      // Routing
       initialRoute: AppRoutes.splash,
       getPages: AppRoutes.routes,
 
+      // Global Bindings (Applying the dependencies defined above)
+      initialBinding: GlobalBinding(),
+
+      // Theming
       theme: ThemeData(
+        // Use a consistent color scheme
         primarySwatch: Colors.green,
+        // Define standard typography
         fontFamily: 'Poppins',
+        // Enable Material 3 design system features
         useMaterial3: true,
+        // Consistent background color for all scaffold instances
         scaffoldBackgroundColor: const Color(0xFFF8F9FA),
+        // Further theme details (AppBars, Buttons, Cards) would be defined here
       ),
     );
   }

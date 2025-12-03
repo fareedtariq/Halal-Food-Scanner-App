@@ -1,12 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:halal_scanner/features/authentication/controller/profile_controller.dart';
-
-import '../../../utils/constants/colors.dart';
-import '../../../utils/constants/image_strings.dart';
-import '../../../utils/constants/text_strings.dart';
-import '../../../widgets/buttons/responsive_button.dart';
+import '../controller/profile_controller.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -25,169 +20,102 @@ class ProfileScreen extends StatelessWidget {
     double sh(double h) => h * screenHeight / baseHeight;
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Colors.grey[100],
       appBar: AppBar(
-        title: Text(
-          "Complete Profile",
-          style: TextStyle(
-            fontFamily: "Poppins",
-            fontWeight: FontWeight.bold,
-            color: Colors.white,
-            fontSize: sw(20),
-          ),
-        ),
-        backgroundColor: const Color(0xFF2E8B57),
+        title: const Text("Complete Profile"),
         centerTitle: true,
+        backgroundColor: const Color(0xFF2E8B57),
         elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
-          onPressed: () => Get.back(),
-        ),
       ),
       body: Form(
         key: c.formKey,
         child: SingleChildScrollView(
-          padding: EdgeInsets.symmetric(horizontal: sw(20)),
+          padding: EdgeInsets.symmetric(horizontal: sw(20), vertical: sh(20)),
           child: Column(
             children: [
-
-              SizedBox(height: sh(30)),
-
-              /// Profile Avatar
-              Obx(() {
-                return GestureDetector(
-                  onTap: () => _showImagePicker(context, c),
-                  child: CircleAvatar(
+              /// Profile Avatar with Edit Icon
+              Obx(() => Stack(
+                children: [
+                  CircleAvatar(
                     radius: sw(65),
                     backgroundColor: Colors.grey.shade300,
                     backgroundImage: c.profileImage.value != null
                         ? FileImage(c.profileImage.value!)
-                        : const AssetImage(FImages.profile_img_sample)
-                    as ImageProvider,
-                    child: c.profileImage.value == null
-                        ? Icon(Icons.camera_alt,
-                        color: Colors.white, size: sw(40))
-                        : null,
+                        : const AssetImage('assets/images/profile_img_sample.jpg') as ImageProvider,
                   ),
-                );
-              }),
-
+                  Positioned(
+                    bottom: 0,
+                    right: 0,
+                    child: GestureDetector(
+                      onTap: () => _showImagePicker(context, c),
+                      child: CircleAvatar(
+                        radius: sw(20),
+                        backgroundColor: Colors.green,
+                        child: Icon(Icons.camera_alt, color: Colors.white, size: sw(20)),
+                      ),
+                    ),
+                  )
+                ],
+              )),
               SizedBox(height: sh(30)),
 
-              /// First + Last Name
+              /// Name Fields
               Row(
                 children: [
-                  Expanded(
-                    child: _field(
-                      controller: c.firstNameCtrl,
-                      hint: "First Name",
-                      icon: Icons.person_outline,
-                      validator: (v) => v!.isEmpty ? "Required" : null,
-                      screenWidth: screenWidth,
-                      baseWidth: baseWidth,
-                    ),
-                  ),
+                  Expanded(child: _field(c.firstNameCtrl, "First Name", sw, validator: (v) => v!.isEmpty ? "Required" : null)),
                   SizedBox(width: sw(15)),
-                  Expanded(
-                    child: _field(
-                      controller: c.lastNameCtrl,
-                      hint: "Last Name",
-                      icon: Icons.person_outline,
-                      screenWidth: screenWidth,
-                      baseWidth: baseWidth,
-                    ),
-                  ),
+                  Expanded(child: _field(c.lastNameCtrl, "Last Name", sw, validator: (v) => v!.isEmpty ? "Required" : null)),
                 ],
               ),
-
               SizedBox(height: sh(20)),
 
               /// Email
-              _field(
-                controller: c.emailCtrl,
-                hint: "Email",
-                icon: Icons.email,
-                validator: c.validateEmail,
-                keyboardType: TextInputType.emailAddress,
-                screenWidth: screenWidth,
-                baseWidth: baseWidth,
-              ),
-
+              _field(c.emailCtrl, "Email", sw, keyboardType: TextInputType.emailAddress, validator: c.validateEmail),
               SizedBox(height: sh(20)),
 
-              /// Contact Number
-              _field(
-                controller: c.contactCtrl,
-                hint: "Contact Number",
-                icon: Icons.phone,
-                keyboardType: TextInputType.phone,
-                screenWidth: screenWidth,
-                baseWidth: baseWidth,
-              ),
-
+              /// Phone (read-only)
+              _field(c.contactCtrl, "Contact Number", sw, readOnly: true, validator: (v) => v!.isEmpty ? "Required" : null),
               SizedBox(height: sh(20)),
 
-              /// Country + City
-              Row(
-                children: [
-                  Expanded(
-                    child: _field(
-                      controller: c.countryCtrl,
-                      hint: "Country",
-                      icon: Icons.flag_outlined,
-                      screenWidth: screenWidth,
-                      baseWidth: baseWidth,
-                    ),
-                  ),
-                  SizedBox(width: sw(15)),
-                  Expanded(
-                    child: _field(
-                      controller: c.cityCtrl,
-                      hint: "City",
-                      icon: Icons.location_city,
-                      screenWidth: screenWidth,
-                      baseWidth: baseWidth,
-                    ),
-                  ),
-                ],
-              ),
+              /// Country
+              _field(c.countryCtrl, "Country", sw, validator: (v) => v!.isEmpty ? "Required" : null),
+              SizedBox(height: sh(20)),
 
+              /// City Dropdown
+              Obx(() => DropdownButtonFormField<String>(
+                value: c.selectedCity.value,
+                items: c.cities.map((city) => DropdownMenuItem(
+                  value: city,
+                  child: Text(city),
+                )).toList(),
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.location_city, color: Colors.grey),
+                  filled: true,
+                  fillColor: Colors.white,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                ),
+                hint: const Text("Select City"),
+                validator: (v) => v == null ? "Required" : null,
+                onChanged: (v) => c.selectedCity.value = v,
+              )),
               SizedBox(height: sh(40)),
 
               /// Submit Button
-              Obx(() {
-                return ResponsiveButton(
+              Obx(() => SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: ElevatedButton(
                   onPressed: c.isLoading.value ? null : c.saveAndContinue,
-                  backgroundColor: FColors.secondaryColor,
-                  textColor: Colors.white,
-                  sw: sw,
-                  sh: sh,
-                  baseWidth: baseWidth,
-                  screenWidth: screenWidth,
-                  width: 343,
-                  height: 52,
-                  borderRadius: 14,
-                  text: FTextStrings.submit,
-                  child: c.isLoading.value
-                      ? const SizedBox(
-                      width: 24,
-                      height: 24,
-                      child: CircularProgressIndicator(
-                        color: Colors.white,
-                        strokeWidth: 2.5,
-                      ))
-                      : Text(
-                    FTextStrings.submit,
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: sw(16),
-                      color: Colors.white,
-                    ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF2E8B57),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
-                );
-              }),
-
-              SizedBox(height: sh(40)),
+                  child: c.isLoading.value
+                      ? const CircularProgressIndicator(color: Colors.white)
+                      : const Text("Submit", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                ),
+              )),
+              SizedBox(height: sh(30)),
             ],
           ),
         ),
@@ -195,41 +123,30 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  /// ---- INPUT FIELD WIDGET ----
-  Widget _field({
-    required TextEditingController controller,
-    required String hint,
-    required double screenWidth,
-    required double baseWidth,
-    required IconData icon,
-    String? Function(String?)? validator,
-    TextInputType keyboardType = TextInputType.text,
-  }) {
+  Widget _field(TextEditingController ctrl, String hint, double Function(double) sw,
+      {TextInputType keyboardType = TextInputType.text,
+        String? Function(String?)? validator,
+        bool readOnly = false}) {
     return TextFormField(
-      controller: controller,
-      validator: validator,
+      controller: ctrl,
       keyboardType: keyboardType,
+      validator: validator,
+      readOnly: readOnly,
       decoration: InputDecoration(
-        prefixIcon: Icon(icon, color: Colors.grey.shade700),
+        prefixIcon: const Icon(Icons.person_outline, color: Colors.grey),
         hintText: hint,
         filled: true,
-        fillColor: const Color(0xFFE3E3E3),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide.none,
-        ),
+        fillColor: Colors.white,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
       ),
     );
   }
 
-  /// ---- IMAGE PICKER ----
   void _showImagePicker(BuildContext context, ProfileController c) {
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (_) => Column(
         mainAxisSize: MainAxisSize.min,
         children: [

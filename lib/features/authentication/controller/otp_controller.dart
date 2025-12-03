@@ -145,8 +145,10 @@ class OtpController extends GetxController {
           backgroundColor: Colors.green.shade100,
           colorText: Colors.green.shade900,
         );
-
-        Get.offAllNamed("/home");   // ⭐ Go directly to home
+        Get.offAllNamed(
+          "/profile",
+          arguments: {'phone': phone},
+        );
       }
 
     } on FirebaseAuthException catch (e) {
