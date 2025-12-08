@@ -204,127 +204,62 @@ class LoginView extends StatelessWidget {
                   ),
                   SizedBox(height: sh(40)),
 
-                  // Send OTP Buttons
+                  // Send OTP Button
                   controller.isLoading.value
                       ? const CircularProgressIndicator(
                     color: Color(0xFF2E8B57),
                     strokeWidth: 3,
                   )
-                      : Column(
-                    children: [
-                      // WhatsApp Button
-                      Container(
-                        width: double.infinity,
-                        height: sh(56),
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [
-                              Color(0xFF25D366),
-                              Color(0xFF1EBE57)
-                            ],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                          borderRadius: BorderRadius.circular(sw(16)),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(0xFF25D366)
-                                  .withOpacity(0.3),
-                              blurRadius: 12,
-                              offset: const Offset(0, 6),
-                            ),
-                          ],
+                      : Container(
+                    width: double.infinity,
+                    height: sh(56),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [
+                          Color(0xFF2E8B57),
+                          Color(0xFF26734A)
+                        ],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      borderRadius: BorderRadius.circular(sw(16)),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFF2E8B57)
+                              .withOpacity(0.3),
+                          blurRadius: 12,
+                          offset: const Offset(0, 6),
                         ),
-                        child: ElevatedButton.icon(
-                          onPressed: () =>
-                              controller.sendOTP(isWhatsApp: true),
-                          icon: SvgPicture.asset(
-                            "assets/whatsapp.svg",
-                            width: sw(22),
-                            height: sw(22),
-                            colorFilter: const ColorFilter.mode(
-                              Colors.white,
-                              BlendMode.srcIn,
-                            ),
-                          ),
-                          label: Text(
-                            "Continue with WhatsApp",
-                            style: TextStyle(
-                              fontFamily: "Poppins",
-                              fontWeight: FontWeight.bold,
-                              fontSize: sw(16),
-                              color: Colors.white,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.transparent,
-                            shadowColor: Colors.transparent,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(sw(16)),
-                            ),
-                          ),
+                      ],
+                    ),
+                    child: ElevatedButton.icon(
+                      onPressed: controller.sendOTP,
+                      icon: Icon(
+                        Icons.phone_android,
+                        size: sw(22),
+                        color: Colors.white,
+                      ),
+                      label: Text(
+                        "Send OTP",
+                        style: TextStyle(
+                          fontFamily: "Poppins",
+                          fontWeight: FontWeight.bold,
+                          fontSize: sw(16),
+                          color: Colors.white,
+                          letterSpacing: 0.5,
                         ),
                       ),
-                      SizedBox(height: sh(16)),
-
-                      // SMS Button
-                      Container(
-                        width: double.infinity,
-                        height: sh(56),
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [
-                              Color(0xFF2E8B57),
-                              Color(0xFF26734A)
-                            ],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.transparent,
+                        shadowColor: Colors.transparent,
+                        shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(sw(16)),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(0xFF2E8B57)
-                                  .withOpacity(0.3),
-                              blurRadius: 12,
-                              offset: const Offset(0, 6),
-                            ),
-                          ],
-                        ),
-                        child: ElevatedButton.icon(
-                          onPressed: () =>
-                              controller.sendOTP(isWhatsApp: false),
-                          icon: SvgPicture.asset(
-                            "assets/sms.svg",
-                            width: sw(22),
-                            height: sw(22),
-                            colorFilter: const ColorFilter.mode(
-                              Colors.white,
-                              BlendMode.srcIn,
-                            ),
-                          ),
-                          label: Text(
-                            "Continue with SMS",
-                            style: TextStyle(
-                              fontFamily: "Poppins",
-                              fontWeight: FontWeight.bold,
-                              fontSize: sw(16),
-                              color: Colors.white,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.transparent,
-                            shadowColor: Colors.transparent,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(sw(16)),
-                            ),
-                          ),
                         ),
                       ),
-                    ],
+                    ),
                   ),
                   SizedBox(height: sh(32)),
+
                   // Already have account
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -339,7 +274,6 @@ class LoginView extends StatelessWidget {
                       ),
                       GestureDetector(
                         onTap: () {
-                          // This is already the login screen
                           Get.snackbar(
                             "Info",
                             "Soon.",

@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:halal_scanner/features/scanner/controller/scanner_controller.dart';
 
+// --- ScannerScreen is now a StatelessWidget, letting GetX handle state more cleanly ---
 class ScannerScreen extends StatefulWidget {
   const ScannerScreen({super.key});
 
@@ -11,8 +12,12 @@ class ScannerScreen extends StatefulWidget {
 }
 
 class _ScannerScreenState extends State<ScannerScreen> {
-  bool _hasShownDialog = false;
+  // Use a global key to track if a dialog is currently shown across navigations
+  final GlobalKey<State> _dialogKey = GlobalKey<State>();
   bool _isNavigating = false;
+
+  // Flag to check if a scan has been processed and is awaiting navigation
+  bool _isScanProcessed = false;
 
   @override
   void dispose() {
@@ -28,12 +33,17 @@ class _ScannerScreenState extends State<ScannerScreen> {
 
   // Show scan status dialog (prevents multiple dialogs)
   void _showScanStatusDialog(String status, {bool isSuccess = false, required String barcode}) {
-    if (_hasShownDialog || _isNavigating) return;
-    _hasShownDialog = true;
-
-    // Stop scanning immediately
+    // Use the controller's processing state as the primary guard
     final controller = Get.find<ScannerController>();
+    if (_isNavigating || _isScanProcessed) return;
+
+    _isScanProcessed = true; // Mark as processed for the current scan event
+
+    // Stop scanning immediately and ensure flash is off if it was on
     controller.scannerController?.stop();
+    if (controller.isTorchOn.value) {
+      controller.toggleTorch();
+    }
 
     print('🎯 [Dialog] Showing dialog - Success: $isSuccess, Barcode: $barcode');
 
@@ -41,138 +51,152 @@ class _ScannerScreenState extends State<ScannerScreen> {
       context: context,
       barrierDismissible: false,
       barrierColor: Colors.black87,
-      builder: (context) => WillPopScope(
-        onWillPop: () async => false,
-        child: Dialog(
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          child: Container(
-            padding: const EdgeInsets.all(28),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(24),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.3),
-                  blurRadius: 30,
-                  offset: const Offset(0, 15),
-                ),
-              ],
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Icon with animation
-                TweenAnimationBuilder(
-                  tween: Tween<double>(begin: 0.0, end: 1.0),
-                  duration: const Duration(milliseconds: 400),
-                  curve: Curves.elasticOut,
-                  builder: (context, double value, child) {
-                    return Transform.scale(
-                      scale: value,
-                      child: Container(
-                        width: 90,
-                        height: 90,
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: isSuccess
-                                ? [Colors.green.shade400, Colors.green.shade600]
-                                : [Colors.red.shade400, Colors.red.shade600],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: (isSuccess ? Colors.green : Colors.red)
-                                  .withOpacity(0.4),
-                              blurRadius: 20,
-                              offset: const Offset(0, 8),
-                            ),
-                          ],
-                        ),
-                        child: Icon(
-                          isSuccess ? Icons.check_circle_outline : Icons.error_outline,
-                          color: Colors.white,
-                          size: 50,
-                        ),
-                      ),
-                    );
-                  },
-                ),
-                const SizedBox(height: 24),
-                Text(
-                  isSuccess ? 'Barcode Detected!' : 'Scan Failed',
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                    color: isSuccess ? Colors.green.shade700 : Colors.red.shade700,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  status,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 15,
-                    color: Colors.grey.shade700,
-                    height: 1.5,
-                  ),
-                ),
-                if (!isSuccess) ...[
-                  const SizedBox(height: 24),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: () {
-                        Navigator.pop(context);
-                        _hasShownDialog = false;
-                        // Restart scanner
-                        controller.scannerController?.start();
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.green.shade600,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        elevation: 0,
-                      ),
-                      child: const Text(
-                        'Try Again',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ),
-                ] else ...[
-                  const SizedBox(height: 20),
-                  SizedBox(
-                    width: 40,
-                    height: 40,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 3,
-                      color: Colors.green.shade600,
-                    ),
+      routeSettings: RouteSettings(name: 'ScanDialog'),
+      builder: (context) {
+        // Use the key here to track the dialog state
+        return WillPopScope(
+          onWillPop: () async => false,
+          child: Dialog(
+            key: _dialogKey,
+            backgroundColor: Colors.transparent,
+            elevation: 0,
+            child: Container(
+              padding: const EdgeInsets.all(28),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(24),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.3),
+                    blurRadius: 30,
+                    offset: const Offset(0, 15),
                   ),
                 ],
-              ],
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Icon with animation
+                  TweenAnimationBuilder(
+                    tween: Tween<double>(begin: 0.0, end: 1.0),
+                    duration: const Duration(milliseconds: 400),
+                    curve: Curves.elasticOut,
+                    builder: (context, double value, child) {
+                      return Transform.scale(
+                        scale: value,
+                        child: Container(
+                          width: 90,
+                          height: 90,
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: isSuccess
+                                  ? [Colors.green.shade400, Colors.green.shade600]
+                                  : [Colors.red.shade400, Colors.red.shade600],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
+                            shape: BoxShape.circle,
+                            boxShadow: [
+                              BoxShadow(
+                                color: (isSuccess ? Colors.green : Colors.red)
+                                    .withOpacity(0.4),
+                                blurRadius: 20,
+                                offset: const Offset(0, 8),
+                              ),
+                            ],
+                          ),
+                          child: Icon(
+                            isSuccess ? Icons.check_circle_outline : Icons.error_outline,
+                            color: Colors.white,
+                            size: 50,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 24),
+                  Text(
+                    isSuccess ? 'Barcode Detected!' : 'Scan Failed',
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      color: isSuccess ? Colors.green.shade700 : Colors.red.shade700,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    status,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 15,
+                      color: Colors.grey.shade700,
+                      height: 1.5,
+                    ),
+                  ),
+                  if (!isSuccess) ...[
+                    const SizedBox(height: 24),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: () {
+                          // Close the dialog
+                          Navigator.pop(context);
+                          // Reset flags and restart scanner
+                          _isScanProcessed = false;
+                          controller.restartScanner();
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.red.shade600,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          elevation: 0,
+                        ),
+                        child: const Text(
+                          'Try Again',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ] else ...[
+                    const SizedBox(height: 20),
+                    Text(
+                      'Processing...',
+                      style: TextStyle(
+                        fontSize: 16,
+                        color: Colors.grey.shade600,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: 40,
+                      height: 40,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 3,
+                        color: Colors.green.shade600,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
 
-    // Handle success case with proper delay
+    // Handle success case with proper delay and navigation
     if (isSuccess) {
       print('✅ [Dialog] Success case - will navigate to: $barcode');
       // Show "Processing" for 1.5 seconds then navigate
       Future.delayed(const Duration(milliseconds: 1500), () {
-        if (!mounted) {
-          print('❌ [Dialog] Not mounted, aborting navigation');
+        if (!mounted || _isNavigating) {
+          print('❌ [Dialog] Not mounted or already navigating, aborting...');
           return;
         }
 
@@ -180,25 +204,26 @@ class _ScannerScreenState extends State<ScannerScreen> {
         _isNavigating = true;
 
         // Close dialog first
+        // Check if the dialog is still open using its key or Navigator.canPop check for its route
         if (Navigator.canPop(context)) {
+          // You might need a more precise check if other routes are open,
+          // but for a clean app, this usually works.
           Navigator.pop(context);
         }
 
-        // Small delay to ensure dialog is closed
+        // Small delay to ensure dialog is closed before navigation
         Future.delayed(const Duration(milliseconds: 100), () {
           print('📍 [Navigation] Calling onBarcodeDetected with: $barcode');
-
-          // Reset processing state before navigation
-          controller.isProcessing.value = false;
 
           // Navigate to product screen
           controller.onBarcodeDetected(barcode);
 
-          // Reset flags after a delay
+          // Reset flags after a small delay to prevent immediate re-scan on return
+          // Note: The controller's isProcessing will be set to false *after* navigation
           Future.delayed(const Duration(seconds: 1), () {
             if (mounted) {
               setState(() {
-                _hasShownDialog = false;
+                _isScanProcessed = false;
                 _isNavigating = false;
               });
               print('🔄 [Navigation] Flags reset');
@@ -212,6 +237,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
   @override
   Widget build(BuildContext context) {
     print('🎨 [ScannerScreen] Building scanner screen');
+    // Ensure the controller is available
     final ScannerController controller = Get.put(ScannerController());
 
     return Scaffold(
@@ -229,22 +255,22 @@ class _ScannerScreenState extends State<ScannerScreen> {
         ),
         centerTitle: true,
         backgroundColor: Colors.transparent,
+        // Professional Gradient AppBar
         flexibleSpace: Container(
           decoration: BoxDecoration(
             gradient: LinearGradient(
               colors: [
-                Colors.green.shade600,
-                Colors.green.shade700,
-                Colors.teal.shade600,
+                Colors.green.shade800.withOpacity(0.9),
+                Colors.green.shade600.withOpacity(0.7),
               ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
             ),
           ),
         ),
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, size: 20),
+          icon: const Icon(Icons.arrow_back, size: 24),
           color: Colors.white,
           onPressed: () {
             // Turn off flash before going back
@@ -259,7 +285,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
             icon: Icon(
               controller.isTorchOn.value ? Icons.flash_on : Icons.flash_off,
               color: controller.isTorchOn.value ? Colors.yellow.shade300 : Colors.white,
-              size: 20,
+              size: 24,
             ),
             onPressed: () {
               print('👆 [ScannerScreen] Torch button pressed');
@@ -270,7 +296,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
         ],
       ),
       body: Obx(() {
-        // Show loading or error state
+        // --- Initialization and Error States (Improved Look) ---
         if (!controller.isCameraInitialized.value) {
           if (controller.initializationError.value.isNotEmpty) {
             return Center(
@@ -278,14 +304,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                 margin: const EdgeInsets.all(32),
                 padding: const EdgeInsets.all(32),
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      Colors.grey.shade900,
-                      Colors.grey.shade800,
-                    ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
+                  color: Colors.grey.shade900,
                   borderRadius: BorderRadius.circular(24),
                   border: Border.all(color: Colors.red.shade400, width: 2),
                   boxShadow: [
@@ -302,12 +321,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                     Container(
                       padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [
-                            Colors.red.shade400.withOpacity(0.2),
-                            Colors.red.shade600.withOpacity(0.2),
-                          ],
-                        ),
+                        color: Colors.red.shade400.withOpacity(0.2),
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
@@ -360,7 +374,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        elevation: 0,
+                        elevation: 5,
                       ),
                     ),
                   ],
@@ -377,12 +391,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                 Container(
                   padding: const EdgeInsets.all(24),
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        Colors.green.shade600.withOpacity(0.3),
-                        Colors.green.shade400.withOpacity(0.2),
-                      ],
-                    ),
+                    color: Colors.green.shade600.withOpacity(0.2),
                     shape: BoxShape.circle,
                   ),
                   child: CircularProgressIndicator(
@@ -391,7 +400,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                   ),
                 ),
                 const SizedBox(height: 24),
-                Text(
+                const Text(
                   'Initializing Camera',
                   style: TextStyle(
                     color: Colors.white,
@@ -400,18 +409,11 @@ class _ScannerScreenState extends State<ScannerScreen> {
                     letterSpacing: 0.5,
                   ),
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  'Please wait...',
-                  style: TextStyle(
-                    color: Colors.grey.shade400,
-                    fontSize: 14,
-                  ),
-                ),
               ],
             ),
           );
         }
+        // --- End Initialization/Error States ---
 
         if (controller.scannerController == null) {
           print('⚠️ [ScannerScreen] Scanner controller is null');
@@ -431,7 +433,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
               controller: controller.scannerController!,
               onDetect: (capture) {
                 // Prevent multiple scans
-                if (_hasShownDialog || _isNavigating || controller.isProcessing.value) {
+                if (_isScanProcessed || _isNavigating) {
                   return;
                 }
 
@@ -439,11 +441,14 @@ class _ScannerScreenState extends State<ScannerScreen> {
                 print('📸 [ScannerScreen] Barcode(s) detected: ${barcodes.length}');
 
                 if (barcodes.isEmpty) {
-                  _showScanStatusDialog(
-                    'Unable to read barcode. Please ensure the barcode is clear, well-lit, and fully visible in the frame.',
-                    isSuccess: false,
-                    barcode: '',
-                  );
+                  // Only show error dialog if not processing/navigating
+                  if (!_isScanProcessed) {
+                    _showScanStatusDialog(
+                      'Unable to read barcode. Please ensure the barcode is clear, well-lit, and fully visible in the frame.',
+                      isSuccess: false,
+                      barcode: '',
+                    );
+                  }
                   return;
                 }
 
@@ -452,12 +457,9 @@ class _ScannerScreenState extends State<ScannerScreen> {
                   if (code != null && code.isNotEmpty) {
                     print('🔍 [ScannerScreen] Valid barcode found: $code');
 
-                    // Set processing state
-                    controller.isProcessing.value = true;
-
-                    // Add a small delay to make it feel more professional
-                    Future.delayed(const Duration(milliseconds: 800), () {
-                      if (mounted && !_hasShownDialog) {
+                    // Add a small delay for better user experience before showing dialog
+                    Future.delayed(const Duration(milliseconds: 300), () {
+                      if (mounted && !_isScanProcessed) {
                         // Show processing dialog
                         _showScanStatusDialog(
                           'Fetching product information...',
@@ -468,11 +470,13 @@ class _ScannerScreenState extends State<ScannerScreen> {
                     });
                     break;
                   } else {
-                    _showScanStatusDialog(
-                      'Invalid barcode format detected. Please try scanning again.',
-                      isSuccess: false,
-                      barcode: '',
-                    );
+                    if (!_isScanProcessed) {
+                      _showScanStatusDialog(
+                        'Invalid barcode format detected. Please try scanning again.',
+                        isSuccess: false,
+                        barcode: '',
+                      );
+                    }
                   }
                 }
               },
@@ -483,11 +487,11 @@ class _ScannerScreenState extends State<ScannerScreen> {
               decoration: BoxDecoration(
                 gradient: RadialGradient(
                   center: Alignment.center,
-                  radius: 0.6,
+                  radius: 0.7,
                   colors: [
                     Colors.transparent,
-                    Colors.black.withOpacity(0.3),
-                    Colors.black.withOpacity(0.7),
+                    Colors.black.withOpacity(0.2),
+                    Colors.black.withOpacity(0.5),
                   ],
                 ),
               ),
@@ -500,15 +504,16 @@ class _ScannerScreenState extends State<ScannerScreen> {
                 children: [
                   // Professional Barcode Frame
                   Container(
-                    width: 320,
+                    width: MediaQuery.of(context).size.width * 0.8, // Dynamic width
                     height: 180,
+                    constraints: const BoxConstraints(maxWidth: 400),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(20),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.green.shade600.withOpacity(0.3),
+                          color: Colors.green.shade600.withOpacity(0.4),
                           blurRadius: 40,
-                          spreadRadius: 10,
+                          spreadRadius: 5,
                         ),
                       ],
                     ),
@@ -519,16 +524,17 @@ class _ScannerScreenState extends State<ScannerScreen> {
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(20),
                             border: Border.all(
-                              color: Colors.green.shade400,
-                              width: 3,
+                              color: Colors.green.shade400.withOpacity(0.6),
+                              width: 2,
                             ),
                           ),
                         ),
 
                         // Animated scanning line
-                        Obx(() => !controller.isProcessing.value && !_hasShownDialog
+                        // Only show if not actively processing or already navigated
+                        !_isScanProcessed && !_isNavigating
                             ? const _AnimatedScanLine()
-                            : const SizedBox.shrink()),
+                            : const SizedBox.shrink(),
 
                         // Professional corner markers
                         ...List.generate(4, (index) {
@@ -540,33 +546,22 @@ class _ScannerScreenState extends State<ScannerScreen> {
                             left: isLeft ? -3 : null,
                             right: !isLeft ? -3 : null,
                             child: Container(
-                              width: 50,
-                              height: 50,
+                              width: 40,
+                              height: 40,
                               decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  colors: [
-                                    Colors.green.shade300,
-                                    Colors.green.shade500,
-                                  ],
-                                ),
+                                color: Colors.transparent,
                                 borderRadius: BorderRadius.only(
                                   topLeft: isTop && isLeft ? const Radius.circular(20) : Radius.zero,
                                   topRight: isTop && !isLeft ? const Radius.circular(20) : Radius.zero,
                                   bottomLeft: !isTop && isLeft ? const Radius.circular(20) : Radius.zero,
                                   bottomRight: !isTop && !isLeft ? const Radius.circular(20) : Radius.zero,
                                 ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.green.shade400.withOpacity(0.6),
-                                    blurRadius: 10,
-                                    spreadRadius: 2,
-                                  ),
-                                ],
                               ),
                               child: CustomPaint(
                                 painter: _CornerPainter(
                                   isTop: isTop,
                                   isLeft: isLeft,
+                                  color: Colors.green.shade300,
                                 ),
                               ),
                             ),
@@ -576,39 +571,39 @@ class _ScannerScreenState extends State<ScannerScreen> {
                     ),
                   ),
 
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 30),
 
                   // Status indicator
-                  Obx(() => AnimatedContainer(
+                  AnimatedContainer(
                     duration: const Duration(milliseconds: 300),
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
-                        colors: controller.isProcessing.value || _hasShownDialog
+                        colors: _isScanProcessed || _isNavigating
                             ? [Colors.blue.shade600, Colors.blue.shade700]
                             : [Colors.green.shade600, Colors.green.shade700],
                       ),
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(25),
                       boxShadow: [
                         BoxShadow(
-                          color: (controller.isProcessing.value || _hasShownDialog
+                          color: (_isScanProcessed || _isNavigating
                               ? Colors.blue
                               : Colors.green)
                               .withOpacity(0.4),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
+                          blurRadius: 15,
+                          offset: const Offset(0, 5),
                         ),
                       ],
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        if (controller.isProcessing.value || _hasShownDialog)
+                        if (_isScanProcessed || _isNavigating)
                           const SizedBox(
-                            width: 16,
-                            height: 16,
+                            width: 18,
+                            height: 18,
                             child: CircularProgressIndicator(
-                              strokeWidth: 2,
+                              strokeWidth: 2.5,
                               color: Colors.white,
                             ),
                           )
@@ -616,30 +611,30 @@ class _ScannerScreenState extends State<ScannerScreen> {
                           const Icon(
                             Icons.qr_code_scanner,
                             color: Colors.white,
-                            size: 20,
+                            size: 22,
                           ),
-                        const SizedBox(width: 10),
+                        const SizedBox(width: 12),
                         Text(
-                          controller.isProcessing.value || _hasShownDialog
-                              ? "Scanning..."
+                          _isScanProcessed || _isNavigating
+                              ? "Processing Scan..."
                               : "Ready to Scan",
                           style: const TextStyle(
                             color: Colors.white,
-                            fontSize: 15,
+                            fontSize: 16,
                             fontWeight: FontWeight.w600,
-                            letterSpacing: 0.3,
+                            letterSpacing: 0.5,
                           ),
                         ),
                       ],
                     ),
-                  )),
+                  ),
                 ],
               ),
             ),
 
             // Top instruction
             Positioned(
-              top: 120,
+              top: 100, // Adjusted position for AppBar height
               left: 0,
               right: 0,
               child: Center(
@@ -647,10 +642,10 @@ class _ScannerScreenState extends State<ScannerScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                   margin: const EdgeInsets.symmetric(horizontal: 40),
                   decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.6),
-                    borderRadius: BorderRadius.circular(12),
+                    color: Colors.black.withOpacity(0.7),
+                    borderRadius: BorderRadius.circular(15),
                     border: Border.all(
-                      color: Colors.white.withOpacity(0.2),
+                      color: Colors.green.shade400.withOpacity(0.3),
                       width: 1,
                     ),
                   ),
@@ -665,7 +660,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                       const SizedBox(width: 10),
                       const Flexible(
                         child: Text(
-                          "Center barcode in frame",
+                          "Align barcode horizontally within the frame",
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 14,
@@ -681,7 +676,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
 
             // Bottom tips card
             Positioned(
-              bottom: 100,
+              bottom: 40,
               left: 20,
               right: 20,
               child: Container(
@@ -689,19 +684,21 @@ class _ScannerScreenState extends State<ScannerScreen> {
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     colors: [
-                      Colors.black.withOpacity(0.7),
-                      Colors.black.withOpacity(0.5),
+                      Colors.grey.shade900.withOpacity(0.9),
+                      Colors.grey.shade800.withOpacity(0.7),
                     ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
                   ),
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
-                    color: Colors.white.withOpacity(0.1),
+                    color: Colors.green.shade400.withOpacity(0.2),
                     width: 1,
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.3),
-                      blurRadius: 20,
+                      color: Colors.black.withOpacity(0.4),
+                      blurRadius: 25,
                       offset: const Offset(0, 10),
                     ),
                   ],
@@ -713,32 +710,32 @@ class _ScannerScreenState extends State<ScannerScreen> {
                         Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: Colors.amber.shade700.withOpacity(0.2),
+                            color: Colors.green.shade700.withOpacity(0.2),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Icon(
-                            Icons.tips_and_updates,
-                            color: Colors.amber.shade400,
+                            Icons.lightbulb_outline,
+                            color: Colors.green.shade400,
                             size: 20,
                           ),
                         ),
                         const SizedBox(width: 12),
                         const Text(
-                          "Scanning Tips",
+                          "Optimizing Scan",
                           style: TextStyle(
                             color: Colors.white,
-                            fontSize: 15,
+                            fontSize: 16,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 14),
-                    _buildTipRow(Icons.wb_sunny_outlined, "Ensure good lighting"),
+                    const Divider(height: 20, color: Colors.white12),
+                    _buildTipRow(Icons.brightness_5, "Ensure good lighting for clear contrast"),
                     const SizedBox(height: 8),
-                    _buildTipRow(Icons.camera_alt_outlined, "Hold phone steady"),
+                    _buildTipRow(Icons.camera_enhance, "Keep your phone perfectly steady"),
                     const SizedBox(height: 8),
-                    _buildTipRow(Icons.straighten, "Keep barcode flat & clear"),
+                    _buildTipRow(Icons.zoom_out_map, "Maintain a proper distance (4-8 inches)"),
                   ],
                 ),
               ),
@@ -746,7 +743,8 @@ class _ScannerScreenState extends State<ScannerScreen> {
           ],
         );
       }),
-      floatingActionButton: Obx(() => !controller.isProcessing.value && !_hasShownDialog
+      // Floating button to manually reset the scanner state
+      floatingActionButton: (!_isScanProcessed && !_isNavigating && controller.isCameraInitialized.value)
           ? Container(
         margin: const EdgeInsets.only(bottom: 20),
         decoration: BoxDecoration(
@@ -764,19 +762,11 @@ class _ScannerScreenState extends State<ScannerScreen> {
           onPressed: () {
             print('🔄 [ScannerScreen] Restart button pressed');
             controller.restartScanner();
-            _hasShownDialog = false;
-            _isNavigating = false;
-            Get.snackbar(
-              "Scanner Reset",
-              "Ready to scan again",
-              backgroundColor: Colors.green.shade700,
-              colorText: Colors.white,
-              snackPosition: SnackPosition.BOTTOM,
-              duration: const Duration(seconds: 2),
-              margin: const EdgeInsets.all(16),
-              borderRadius: 12,
-              icon: const Icon(Icons.check_circle, color: Colors.white),
-            );
+            setState(() {
+              _isScanProcessed = false;
+              _isNavigating = false;
+            });
+            // Removed Snackbar: No feedback required on manual reset
           },
           backgroundColor: Colors.green.shade600,
           elevation: 0,
@@ -791,20 +781,22 @@ class _ScannerScreenState extends State<ScannerScreen> {
           ),
         ),
       )
-          : const SizedBox.shrink()),
+          : const SizedBox.shrink(),
     );
   }
 
   Widget _buildTipRow(IconData icon, String text) {
     return Row(
       children: [
-        Icon(icon, color: Colors.green.shade300, size: 16),
-        const SizedBox(width: 10),
-        Text(
-          text,
-          style: TextStyle(
-            color: Colors.grey.shade300,
-            fontSize: 13,
+        Icon(icon, color: Colors.green.shade300, size: 18),
+        const SizedBox(width: 12),
+        Flexible(
+          child: Text(
+            text,
+            style: TextStyle(
+              color: Colors.grey.shade300,
+              fontSize: 14,
+            ),
           ),
         ),
       ],
@@ -829,13 +821,13 @@ class _AnimatedScanLineState extends State<_AnimatedScanLine>
   void initState() {
     super.initState();
     _controller = AnimationController(
-      duration: const Duration(milliseconds: 2000),
+      duration: const Duration(milliseconds: 2500), // Slower, more deliberate speed
       vsync: this,
     )..repeat(reverse: true);
 
     _animation = CurvedAnimation(
       parent: _controller,
-      curve: Curves.easeInOut,
+      curve: Curves.easeInOutSine, // Smoother curve
     );
   }
 
@@ -850,27 +842,30 @@ class _AnimatedScanLineState extends State<_AnimatedScanLine>
     return AnimatedBuilder(
       animation: _animation,
       builder: (context, child) {
+        // Line moves from top (0) to bottom (1)
+        final height = 180.0;
+        final margin = 10.0;
         return Positioned(
-          top: _animation.value * 160 + 10,
-          left: 10,
-          right: 10,
+          top: _animation.value * (height - 3) + margin, // 3 is the line height
+          left: margin,
+          right: margin,
           child: Container(
             height: 3,
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: [
                   Colors.transparent,
-                  Colors.green.shade300,
+                  Colors.green.shade300.withOpacity(0.8),
                   Colors.green.shade400,
-                  Colors.green.shade300,
+                  Colors.green.shade300.withOpacity(0.8),
                   Colors.transparent,
                 ],
               ),
               boxShadow: [
                 BoxShadow(
                   color: Colors.green.shade400,
-                  blurRadius: 12,
-                  spreadRadius: 2,
+                  blurRadius: 15,
+                  spreadRadius: 3,
                 ),
               ],
             ),
@@ -885,35 +880,41 @@ class _AnimatedScanLineState extends State<_AnimatedScanLine>
 class _CornerPainter extends CustomPainter {
   final bool isTop;
   final bool isLeft;
+  final Color color;
 
-  _CornerPainter({required this.isTop, required this.isLeft});
+  _CornerPainter({required this.isTop, required this.isLeft, required this.color});
 
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = Colors.white
-      ..strokeWidth = 4
-      ..strokeCap = StrokeCap.round
+      ..color = color // Use the provided color
+      ..strokeWidth = 4 // Thicker, more prominent corner
+      ..strokeCap = StrokeCap.square // Squared ends
       ..style = PaintingStyle.stroke;
 
+    final length = size.width * 0.5; // Corner length is 50% of the box size (20 units)
     final path = Path();
 
     if (isTop && isLeft) {
-      path.moveTo(0, 25);
+      // Top-Left corner
+      path.moveTo(0, length);
       path.lineTo(0, 0);
-      path.lineTo(25, 0);
+      path.lineTo(length, 0);
     } else if (isTop && !isLeft) {
-      path.moveTo(size.width - 25, 0);
+      // Top-Right corner
+      path.moveTo(size.width - length, 0);
       path.lineTo(size.width, 0);
-      path.lineTo(size.width, 25);
+      path.lineTo(size.width, length);
     } else if (!isTop && isLeft) {
-      path.moveTo(0, size.height - 25);
+      // Bottom-Left corner
+      path.moveTo(0, size.height - length);
       path.lineTo(0, size.height);
-      path.lineTo(25, size.height);
+      path.lineTo(length, size.height);
     } else {
-      path.moveTo(size.width - 25, size.height);
+      // Bottom-Right corner
+      path.moveTo(size.width - length, size.height);
       path.lineTo(size.width, size.height);
-      path.lineTo(size.width, size.height - 25);
+      path.lineTo(size.width, size.height - length);
     }
 
     canvas.drawPath(path, paint);

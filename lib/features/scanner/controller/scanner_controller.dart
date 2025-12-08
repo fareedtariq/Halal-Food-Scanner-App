@@ -71,16 +71,6 @@ class ScannerController extends GetxController {
     // Vibrate or provide feedback
     print('🔔 [ScannerController] Providing haptic feedback');
 
-    // Show scanning feedback
-    Get.snackbar(
-      "Scanning...",
-      "Barcode: $barcode",
-      backgroundColor: Colors.blue,
-      colorText: Colors.white,
-      snackPosition: SnackPosition.TOP,
-      duration: const Duration(seconds: 2),
-    );
-
     // Simulate network delay
     await Future.delayed(const Duration(milliseconds: 500));
 

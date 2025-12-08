@@ -2,10 +2,6 @@ import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-
-// IMPORTANT: Make sure this path matches your actual folder structure
-// If your folder is 'Home' (capital H), use: import '../../Home/controller/home_controller.dart';
-// If your folder is 'home' (lowercase h), use: import '../../home/controller/home_controller.dart';
 import '../../home/controller/home_controller.dart';
 
 class ProductController extends GetxController {
@@ -13,10 +9,14 @@ class ProductController extends GetxController {
   var isLoading = true.obs;
   var isFavorite = false.obs;
 
+  // NEW: Variable to explain WHY a status was chosen (e.g. "Contains E120")
+  var statusReason = "".obs;
+
   /// Fetch product details by barcode
   Future<void> fetchProduct(String barcode) async {
     try {
       isLoading.value = true;
+      statusReason.value = ""; // Reset reason on new fetch
 
       final response = await http.get(
         Uri.parse("https://world.openfoodfacts.org/api/v2/product/$barcode.json"),
@@ -29,11 +29,11 @@ class ProductController extends GetxController {
         final Map<String, dynamic> data = jsonDecode(response.body);
         if (data['product'] != null) {
           productData.value = data['product'];
-          productData['barcode'] = barcode; // Add barcode to product data
+          productData['barcode'] = barcode;
 
           print('Product fetched successfully: ${productData['product_name']}');
 
-          // Add this product to recently scanned in HomeController
+          // Add this product to recently scanned
           await _addToRecentlyScanned();
         } else {
           productData.value = {};
@@ -84,11 +84,8 @@ class ProductController extends GetxController {
 
       if (Get.isRegistered<HomeController>()) {
         homeController = Get.find<HomeController>();
-        print('Found existing HomeController');
       } else {
-        print('HomeController not registered, creating new instance with permanent: true');
         homeController = Get.put(HomeController(), permanent: true);
-        // Wait for it to initialize
         await Future.delayed(const Duration(milliseconds: 300));
       }
 
@@ -102,89 +99,39 @@ class ProductController extends GetxController {
         'barcode': productData['barcode'] ?? '',
         'quantity': productData['quantity'] ?? 'N/A',
         'labels': productData['labels'] ?? '',
-        'ingredients_text': productData['ingredients_text'] ?? '',
-        'image_url': _getProductImageUrl(),
+        'ingredients_text': ingredients,
+        'image_url': productImageUrl,
       };
 
-      print('Product data prepared:');
-      print('  - Name: ${scannedProduct['product_name']}');
-      print('  - Barcode: ${scannedProduct['barcode']}');
-      print('  - Labels: ${scannedProduct['labels']}');
-
-      // Add to recently scanned
       homeController.addScannedProduct(scannedProduct);
-
-      print('Product added successfully. Total products: ${homeController.recentlyScanned.length}');
+      print('Product added successfully to history.');
     } catch (e, stackTrace) {
       print('Error adding to recently scanned: $e');
       print('Stack trace: $stackTrace');
-
-      Get.snackbar(
-        "Warning",
-        "Product viewed but not added to history: $e",
-        backgroundColor: Colors.orange,
-        colorText: Colors.white,
-        snackPosition: SnackPosition.BOTTOM,
-        margin: const EdgeInsets.all(16),
-        borderRadius: 12,
-        duration: const Duration(seconds: 3),
-      );
     }
   }
 
   /// Get product image URL
-  String _getProductImageUrl() {
+  String get productImageUrl {
     try {
-      // Try multiple possible image URL paths
       final images = productData['images'];
       final directUrl = productData['image_url'];
       final frontUrl = productData['image_front_url'];
       final smallUrl = productData['image_front_small_url'];
 
-      print('Checking for product images...');
-      print('Direct image_url: $directUrl');
-      print('Front URL: $frontUrl');
-      print('Small URL: $smallUrl');
-
-      // Check nested images object
       if (images != null) {
         final frontDisplay = images['front']?['display']?.toString();
         final frontUrlNested = images['front']?['url']?.toString();
         final frontSmall = images['front']?['small']?.toString();
 
-        print('Images.front.display: $frontDisplay');
-        print('Images.front.url: $frontUrlNested');
-        print('Images.front.small: $frontSmall');
-
-        if (frontDisplay != null && frontDisplay.isNotEmpty) {
-          print('Using front display image');
-          return frontDisplay;
-        }
-        if (frontUrlNested != null && frontUrlNested.isNotEmpty) {
-          print('Using front url image');
-          return frontUrlNested;
-        }
-        if (frontSmall != null && frontSmall.isNotEmpty) {
-          print('Using front small image');
-          return frontSmall;
-        }
+        if (frontDisplay != null && frontDisplay.isNotEmpty) return frontDisplay;
+        if (frontUrlNested != null && frontUrlNested.isNotEmpty) return frontUrlNested;
+        if (frontSmall != null && frontSmall.isNotEmpty) return frontSmall;
       }
 
-      // Fallback to direct URLs
-      if (directUrl != null && directUrl.toString().isNotEmpty) {
-        print('Using direct image_url');
-        return directUrl.toString();
-      }
-      if (frontUrl != null && frontUrl.toString().isNotEmpty) {
-        print('Using image_front_url');
-        return frontUrl.toString();
-      }
-      if (smallUrl != null && smallUrl.toString().isNotEmpty) {
-        print('Using image_front_small_url');
-        return smallUrl.toString();
-      }
-
-      print('No image URL found');
+      if (directUrl != null && directUrl.toString().isNotEmpty) return directUrl.toString();
+      if (frontUrl != null && frontUrl.toString().isNotEmpty) return frontUrl.toString();
+      if (smallUrl != null && smallUrl.toString().isNotEmpty) return smallUrl.toString();
     } catch (e) {
       print('Error getting image URL: $e');
     }
@@ -206,29 +153,111 @@ class ProductController extends GetxController {
     );
   }
 
-  /// Halal / Haram status
+  // --- INGREDIENTS GETTER ---
+  String get ingredients {
+    var text = productData['ingredients_text_en']?.toString();
+    if (text == null || text.isEmpty) {
+      text = productData['ingredients_text']?.toString();
+    }
+    return (text != null && text.isNotEmpty) ? text : 'Not specified';
+  }
+
+  // --- NEW & IMPROVED: ADVANCED HALAL STATUS LOGIC ---
   String get halalStatus {
     final labels = productData['labels']?.toString().toLowerCase() ?? '';
-    final ingredients = productData['ingredients_text']?.toString().toLowerCase() ?? '';
+    final ingText = ingredients.toLowerCase();
 
-    if (labels.contains('halal')) {
+    // ---- 1. HALAL LABEL (CERTIFIED) ----
+    if (labels.contains('halal') ||
+        ingText.contains('halal') ||
+        ingText.contains('halal gelatin') ||
+        ingText.contains('halal bovine gelatin')) {
+      statusReason.value = "Halal Certified";
       return 'halal';
-    } else if (labels.contains('vegan') || labels.contains('vegetarian')) {
-      return 'halal';
-    } else if (ingredients.contains('pork') ||
-        ingredients.contains('alcohol') ||
-        ingredients.contains('gelatin')) {
-      return 'haram';
     }
-    return 'unknown';
+
+    // ---- 2. ALWAYS HARAM INGREDIENTS ----
+    final List<String> haramKeywords = [
+      // Pork products
+      'pork', 'porcine', 'lard', 'bacon', 'ham', 'swine', 'gelatin (pork)',
+      'pork gelatin', 'porcine gelatin',
+
+      // Alcohol
+      'alcohol', 'ethanol', 'wine', 'beer', 'rum', 'vodka', 'whiskey',
+      'brandy', 'liquor', 'cider', 'champagne',
+
+      // Haram additives
+      'e120', 'carmine', 'cochineal', // Red color from insects
+      'l-cysteine (e920)', 'e920',     // Hair-derived
+      'shellac', 'e904'
+    ];
+
+    for (var word in haramKeywords) {
+      if (ingText.contains(word)) {
+        statusReason.value = "Contains Haram ingredient: ${word.capitalizeFirst}";
+        return 'haram';
+      }
+    }
+
+    // ---- 3. MASBOOH (DOUBTFUL) INGREDIENTS ----
+    final List<String> masboohKeywords = [
+      'gelatin', // unknown source → doubtful
+      'e441',
+      'rennet',
+      'pepsin',
+      'enzymes',
+      'mono- and diglycerides',
+      'monoglycerides',
+      'diglycerides',
+      'e471',
+      'glycerin',
+      'glycerol',
+      'e422',
+      'e542',   // bone phosphate
+      'whey',   // may use animal rennet
+    ];
+
+    for (var word in masboohKeywords) {
+      if (ingText.contains(word)) {
+        // BUT: If gelatin is halal
+        if (ingText.contains('halal gelatin') ||
+            ingText.contains('bovine gelatin') ||
+            ingText.contains('fish gelatin')) {
+          statusReason.value = "Gelatin from Halal/Fish source";
+          return 'halal';
+        }
+
+        statusReason.value = "Contains Doubtful ingredient: ${word.capitalizeFirst}";
+        return 'masbooh';
+      }
+    }
+
+    // ---- 4. VEGAN/VEGETARIAN = HALAL ----
+    if (labels.contains('vegan') ||
+        labels.contains('vegetarian') ||
+        ingText.contains('vegan')) {
+      statusReason.value = "Vegan/Vegetarian product — No animal ingredients";
+      return 'halal';
+    }
+
+    // ---- 5. If ingredients exist & no problems detected → HALAL ----
+    if (ingText.isNotEmpty && ingText != 'not specified') {
+      statusReason.value = "No Haram or Doubtful ingredients detected";
+      return 'halal';
+    }
+
+    // ---- 6. If missing → MASBOOH ----
+    statusReason.value = "Ingredients missing or unclear";
+    return 'masbooh';
   }
+
 
   /// Get halal status color
   Color get halalStatusColor {
     final status = halalStatus;
-    if (status == 'halal') return Colors.green;
-    if (status == 'haram') return Colors.red;
-    return Colors.orange;
+    if (status == 'halal') return const Color(0xFF2ECC71); // Green
+    if (status == 'haram') return const Color(0xFFE74C3C); // Red
+    return const Color(0xFFF39C12); // Orange for Masbooh
   }
 
   /// Nutrition values (per 100g)
@@ -246,18 +275,12 @@ class ProductController extends GetxController {
     try {
       final value = productData['nutriments']?[key];
       if (value != null) {
-        return '${value.toString()} g';
+        return '${value.toString()}';
       }
     } catch (e) {
       print('Error getting nutrient $key: $e');
     }
-    return 'N/A';
-  }
-
-  /// Ingredients & allergens
-  String get ingredients {
-    final text = productData['ingredients_text']?.toString() ?? '';
-    return text.isNotEmpty ? text : 'Not specified';
+    return '0';
   }
 
   String get allergens {
@@ -289,6 +312,18 @@ class ProductController extends GetxController {
   String get nutriScore {
     final score = productData['nutriscore_grade']?.toString() ?? '';
     return score.isNotEmpty ? score.toUpperCase() : 'N/A';
+  }
+
+  String get nutriScoreDescription {
+    final score = nutriScore.toUpperCase();
+    switch (score) {
+      case 'A': return 'Very good nutritional quality';
+      case 'B': return 'Good nutritional quality';
+      case 'C': return 'Average nutritional quality';
+      case 'D': return 'Poor nutritional quality';
+      case 'E': return 'Bad nutritional quality';
+      default: return 'Nutritional score not available';
+    }
   }
 
   String get novaGroup {

@@ -110,17 +110,10 @@ class HomeScreen extends StatelessWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Container(
-                              padding: const EdgeInsets.all(8),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.2),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Icon(
-                                Icons.location_on,
-                                color: Colors.white,
-                                size: 20,
-                              ),
+                            Icon(
+                              Icons.location_on,
+                              color: Colors.white,
+                              size: 20,
                             ),
                             const SizedBox(width: 8),
                             Flexible(
@@ -163,16 +156,9 @@ class HomeScreen extends StatelessWidget {
             ),
             actions: [
               // Search Button
-              Container(
-                margin: const EdgeInsets.only(right: 8),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.2),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: IconButton(
-                  icon: const Icon(Icons.search, color: Colors.white, size: 22),
-                  onPressed: () => controller.toggleSearch(),
-                ),
+              IconButton(
+                icon: const Icon(Icons.search, color: Colors.white, size: 22),
+                onPressed: () => controller.toggleSearch(),
               ),
 
               // Notification Button with Badge

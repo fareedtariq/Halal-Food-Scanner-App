@@ -11,7 +11,7 @@ class LoginController extends GetxController {
   final phoneController = TextEditingController();
   final FirebaseAuth _auth = FirebaseAuth.instance;
 
-  // List of common countries
+  // Country List
   final List<Map<String, String>> countries = [
     {'code': '+92', 'flag': '🇵🇰', 'name': 'Pakistan'},
     {'code': '+1', 'flag': '🇺🇸', 'name': 'United States'},
@@ -25,6 +25,7 @@ class LoginController extends GetxController {
     {'code': '+20', 'flag': '🇪🇬', 'name': 'Egypt'},
   ];
 
+  /// Show bottom sheet
   void showCountryCodePicker() {
     Get.bottomSheet(
       Container(
@@ -38,47 +39,43 @@ class LoginController extends GetxController {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Padding(
-              padding: const EdgeInsets.all(16.0),
+            const Padding(
+              padding: EdgeInsets.all(16),
               child: Text(
                 'Select Country Code',
                 style: TextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
-                  color: const Color(0xFF2E8B57),
+                  color: Color(0xFF2E8B57),
                 ),
               ),
             ),
             const Divider(height: 1),
             Flexible(
               child: ListView.builder(
-                shrinkWrap: true,
                 itemCount: countries.length,
                 itemBuilder: (context, index) {
-                  final country = countries[index];
+                  final c = countries[index];
                   return ListTile(
-                    leading: Text(
-                      country['flag']!,
-                      style: const TextStyle(fontSize: 28),
-                    ),
+                    leading: Text(c['flag']!, style: const TextStyle(fontSize: 28)),
                     title: Text(
-                      country['name']!,
+                      c['name']!,
                       style: const TextStyle(
                         fontFamily: 'Poppins',
                         fontWeight: FontWeight.w500,
                       ),
                     ),
                     trailing: Text(
-                      country['code']!,
-                      style: TextStyle(
+                      c['code']!,
+                      style: const TextStyle(
                         fontFamily: 'Poppins',
-                        color: const Color(0xFF757575),
+                        color: Color(0xFF757575),
                       ),
                     ),
                     onTap: () {
-                      selectedCountryCode.value = country['code']!;
-                      selectedCountryFlag.value = country['flag']!;
+                      selectedCountryCode.value = c['code']!;
+                      selectedCountryFlag.value = c['flag']!;
                       Get.back();
                     },
                   );
@@ -92,29 +89,27 @@ class LoginController extends GetxController {
     );
   }
 
+  /// Validate phone number
   bool validatePhoneNumber(String phone) {
-    // Check if phone number is between 7 and 15 digits
     return phone.length >= 7 && phone.length <= 15;
   }
 
-  void sendOTP({required bool isWhatsApp}) async {
+  /// SEND OTP via Firebase SMS
+  void sendOTP() async {
     final phone = phoneController.text.trim();
 
     if (phone.isEmpty) {
-      Get.snackbar(
-        "Error",
-        "Please enter your phone number",
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.red.shade100,
-        colorText: Colors.red.shade900,
-      );
+      Get.snackbar("Error", "Please enter your phone number",
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: Colors.red.shade100,
+          colorText: Colors.red.shade900);
       return;
     }
 
     if (!validatePhoneNumber(phone)) {
       Get.snackbar(
-        "Error",
-        "Please enter a valid phone number (7-15 digits)",
+        "Invalid Number",
+        "Enter a valid phone number (7–15 digits)",
         snackPosition: SnackPosition.BOTTOM,
         backgroundColor: Colors.red.shade100,
         colorText: Colors.red.shade900,
@@ -122,97 +117,91 @@ class LoginController extends GetxController {
       return;
     }
 
+    final fullPhone = '${selectedCountryCode.value}$phone';
+    print("📱 Sending OTP to: $fullPhone");
+
     isLoading.value = true;
 
     try {
-      final fullPhoneNumber = '${selectedCountryCode.value}$phone';
-      print("🔵 DEBUG: Attempting to send OTP to $fullPhoneNumber");
-
       await _auth.verifyPhoneNumber(
-        phoneNumber: fullPhoneNumber,
+        phoneNumber: fullPhone,
         timeout: const Duration(seconds: 60),
 
+        /// Auto-verification (sometimes in Pakistan)
         verificationCompleted: (PhoneAuthCredential credential) async {
-          print("✅ DEBUG: Auto verification completed!");
+          print("✅ Auto verification completed!");
           try {
             await _auth.signInWithCredential(credential);
-
-            // ⭐ SAVE LOGIN STATUS
-            final box = GetStorage();
-            box.write("isLoggedIn", true);
+            GetStorage().write("isLoggedIn", true);
 
             isLoading.value = false;
+            Get.snackbar("Success", "Phone automatically verified!",
+                snackPosition: SnackPosition.TOP,
+                backgroundColor: Colors.green.shade100,
+                colorText: Colors.green.shade900);
 
-            Get.snackbar(
-              "Success",
-              "Phone number automatically verified!",
-              snackPosition: SnackPosition.TOP,
-              backgroundColor: Colors.green.shade100,
-              colorText: Colors.green.shade900,
-            );
-
-            Get.offAllNamed("/home");  // ⭐ Go directly to home
+            Get.offAllNamed("/home");
           } catch (e) {
+            print("❌ Auto verification error: $e");
             isLoading.value = false;
-            print("❌ DEBUG: Auto verification error: $e");
           }
         },
 
-
+        /// Verification Failed
         verificationFailed: (FirebaseAuthException e) {
           isLoading.value = false;
-          print("❌ DEBUG: Verification failed: ${e.code} - ${e.message}");
-          Get.snackbar(
-            "Verification Failed",
-            "Firebase could not send OTP. ${e.message ?? e.code}",
-            snackPosition: SnackPosition.BOTTOM,
-            backgroundColor: Colors.red.shade100,
-            colorText: Colors.red.shade900,
-          );
+
+          print("❌ Verification failed: ${e.code} - ${e.message}");
+
+          String message = "Verification failed.";
+
+          if (e.code == "invalid-phone-number") {
+            message = "Invalid phone number format.";
+          } else if (e.code == "quota-exceeded") {
+            message = "SMS quota exceeded. Try later.";
+          } else if (e.code == "too-many-requests") {
+            message = "Too many attempts. Try again later.";
+          }
+
+          Get.snackbar("Error", message,
+              snackPosition: SnackPosition.BOTTOM,
+              backgroundColor: Colors.red.shade100,
+              colorText: Colors.red.shade900);
         },
 
+        /// SMS sent → go to OTP screen
         codeSent: (String verificationId, int? resendToken) {
           isLoading.value = false;
-          print("✅ DEBUG: OTP SENT via Firebase!");
-          print("🔑 Verification ID: $verificationId");
-          Get.snackbar(
-            "OTP Sent",
-            "Firebase sent OTP to $fullPhoneNumber",
-            snackPosition: SnackPosition.TOP,
-            backgroundColor: Colors.green.shade100,
-            colorText: Colors.green.shade900,
-            duration: const Duration(seconds: 4),
-          );
 
-          // Navigate to OTP screen
-          Get.toNamed(
-            "/otp",
-            arguments: {
-              'verificationId': verificationId,
-              'phoneNumber': fullPhoneNumber,
-              'isWhatsApp': isWhatsApp,
-              'resendToken': resendToken,
-            },
-          );
+          print("📩 OTP SENT! VerificationId: $verificationId");
+
+          Get.snackbar("OTP Sent", "Check your SMS box!",
+              snackPosition: SnackPosition.TOP,
+              backgroundColor: Colors.green.shade100,
+              colorText: Colors.green.shade900,
+              duration: const Duration(seconds: 3));
+
+          Get.toNamed("/otp", arguments: {
+            "verificationId": verificationId,
+            "phoneNumber": fullPhone,
+            "resendToken": resendToken,
+          });
         },
 
+        /// Auto timeout after 60 seconds
         codeAutoRetrievalTimeout: (String verificationId) {
-          print("⏱️ DEBUG: Auto retrieval timeout: $verificationId");
+          print("⏳ Auto retrieval timeout: $verificationId");
         },
       );
     } catch (e) {
       isLoading.value = false;
-      print("❌ DEBUG: Unexpected error: $e");
-      Get.snackbar(
-        "Error",
-        "Unexpected error occurred:\n$e",
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.red.shade100,
-        colorText: Colors.red.shade900,
-      );
+      print("❌ Unexpected error: $e");
+      Get.snackbar("Error", "$e",
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: Colors.red.shade100,
+          colorText: Colors.red.shade900);
     }
   }
-
 
   @override
   void onClose() {

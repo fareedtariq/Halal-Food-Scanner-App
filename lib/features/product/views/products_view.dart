@@ -1,255 +1,288 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../home/views/home_views.dart';
 import '../controller/product_controller.dart';
-import '../../home/controller/home_controller.dart';
 
-class ProductDetailScreen extends StatelessWidget {
+class ProductDetailScreen extends StatefulWidget {
   final String barcode;
 
   const ProductDetailScreen({super.key, required this.barcode});
 
   @override
+  State<ProductDetailScreen> createState() => _ProductDetailScreenState();
+}
+
+class _ProductDetailScreenState extends State<ProductDetailScreen> {
+  // Variable to track scroll position for title visibility
+  final ScrollController _scrollController = ScrollController();
+  final RxBool _showTitle = false.obs;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(() {
+      // Show title when scrolled past 250 pixels
+      if (_scrollController.offset > 250 && !_showTitle.value) {
+        _showTitle.value = true;
+      } else if (_scrollController.offset <= 250 && _showTitle.value) {
+        _showTitle.value = false;
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    // Inject Controller
     final ProductController controller = Get.put(ProductController());
-    controller.fetchProduct(barcode);
+    controller.fetchProduct(widget.barcode);
+
+    // Default UI Colors
+    final Color darkText = const Color(0xFF2D3436);
+    final Color bgGrey = const Color(0xFFF8F9FA);
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: bgGrey,
       body: Obx(() {
         if (controller.isLoading.value) {
           return Center(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                CircularProgressIndicator(color: Colors.green.shade700),
-                const SizedBox(height: 16),
-                Text(
-                  "Loading product details...",
-                  style: TextStyle(color: Colors.grey.shade600),
-                ),
+                // Use HalalStatusColor if available, else standard Green
+                CircularProgressIndicator(color: const Color(0xFF2ECC71)),
+                const SizedBox(height: 20),
+                Text("Fetching data...", style: TextStyle(color: Colors.grey.shade600)),
               ],
             ),
           );
         }
 
         if (controller.productData.isEmpty) {
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.search_off, size: 80, color: Colors.grey.shade400),
-                const SizedBox(height: 16),
-                const Text(
-                  "Product not available",
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w500),
-                ),
-              ],
-            ),
-          );
+          return _buildNotFoundState();
         }
+
+        // DYNAMIC COLOR based on status (Green/Red/Orange)
+        final statusColor = controller.halalStatusColor;
 
         return DefaultTabController(
           length: 3,
           child: NestedScrollView(
+            controller: _scrollController,
             headerSliverBuilder: (context, innerBoxIsScrolled) {
               return [
-                // Modern 2025 AppBar with blur effect
+                // 1. App Bar with Scroll Logic
                 SliverAppBar(
-                  expandedHeight: 0,
-                  floating: true,
+                  expandedHeight: 340,
                   pinned: true,
-                  snap: false,
+                  stretch: true,
+                  backgroundColor: statusColor, // Updated to use dynamic status color
                   elevation: 0,
-                  backgroundColor: Colors.transparent,
-                  flexibleSpace: Container(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          Colors.green.shade600,
-                          Colors.green.shade700,
-                          Colors.teal.shade600,
-                        ],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
+                  centerTitle: true,
+
+                  // Title fades in only when scrolled up
+                  title: Obx(() => AnimatedOpacity(
+                    duration: const Duration(milliseconds: 200),
+                    opacity: _showTitle.value ? 1.0 : 0.0,
+                    child: Text(
+                      controller.halalStatus.toUpperCase(), // Shows HALAL/HARAM in title
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
                       ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.green.shade300.withOpacity(0.3),
-                          blurRadius: 12,
-                          offset: const Offset(0, 3),
+                    ),
+                  )),
+
+                  leading: Container(
+                    margin: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: _showTitle.value ? Colors.transparent : Colors.white.withOpacity(0.9),
+                      shape: BoxShape.circle,
+                    ),
+                    child: IconButton(
+                      icon: Icon(Icons.arrow_back, color: _showTitle.value ? Colors.white : Colors.black87),
+                      onPressed: () => Get.offAll(() => HomeScreen()),
+                    ),
+                  ),
+                  actions: [
+                    Container(
+                      margin: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: _showTitle.value ? Colors.transparent : Colors.white.withOpacity(0.9),
+                        shape: BoxShape.circle,
+                      ),
+                      child: IconButton(
+                        icon: Icon(
+                          controller.isFavorite.value ? Icons.favorite : Icons.favorite_border,
+                          color: controller.isFavorite.value ? Colors.red : (_showTitle.value ? Colors.white : Colors.black87),
+                        ),
+                        onPressed: () => controller.toggleFavorite(),
+                      ),
+                    ),
+                  ],
+                  flexibleSpace: FlexibleSpaceBar(
+                    stretchModes: const [StretchMode.zoomBackground],
+                    background: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        _buildProductImage(controller),
+                        const DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [Colors.black26, Colors.transparent],
+                            ),
+                          ),
                         ),
                       ],
                     ),
                   ),
-                  leading: IconButton(
-                    icon: const Icon(Icons.arrow_back, size: 30),
-                    color: Colors.white,
-                    onPressed: () => Navigator.pop(context),
-                  ),
-                  title: const Text(
-                    "Product Details",
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 20,
-                      color: Colors.white,
-                      letterSpacing: 0.5,
+                  bottom: PreferredSize(
+                    preferredSize: const Size.fromHeight(30),
+                    child: Container(
+                      height: 30,
+                      decoration: BoxDecoration(
+                        color: bgGrey,
+                        borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+                      ),
                     ),
                   ),
-                  centerTitle: true,
-                  actions: [
-                    IconButton(
-                      icon: const Icon(Icons.share_rounded, size: 20),
-                      color: Colors.white,
-                      onPressed: () {
-                        Get.snackbar(
-                          "Share Product",
-                          "${controller.productData['product_name'] ?? 'Product'}",
-                          backgroundColor: Colors.green.shade700,
-                          colorText: Colors.white,
-                          borderRadius: 12,
-                          margin: const EdgeInsets.all(16),
-                        );
-                      },
-                    ),
-                  ],
                 ),
 
-                // Product Image Header
+                // 2. Body Content
                 SliverToBoxAdapter(
-                  child: Column(
-                    children: [
-                      // Product Image with gradient overlay
-                      Stack(
-                        children: [
-                          Container(
-                            height: 280,
-                            width: double.infinity,
+                  child: Container(
+                    color: bgGrey,
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Center(
+                          child: Container(
+                            width: 60,
+                            height: 6,
                             decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                colors: [Colors.green.shade50, Colors.white],
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                              ),
+                              color: Colors.grey.shade300,
+                              borderRadius: BorderRadius.circular(10),
                             ),
-                            child: _buildProductImage(controller),
                           ),
-                        ],
-                      ),
-
-                      // Product Name with styling
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-                        child: Text(
-                          controller.productData['product_name'] ?? 'Unknown Product',
-                          style: const TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFF2D3436),
-                          ),
-                          textAlign: TextAlign.center,
                         ),
-                      ),
+                        const SizedBox(height: 20),
 
-                      // Halal/Haram Badge with shadow and icon
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
-                        margin: const EdgeInsets.only(bottom: 20),
-                        decoration: BoxDecoration(
-                          color: controller.halalStatusColor,
-                          borderRadius: BorderRadius.circular(30),
-                          boxShadow: [
-                            BoxShadow(
-                              color: controller.halalStatusColor.withOpacity(0.4),
-                              blurRadius: 12,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Icon(
-                              controller.halalStatus.toLowerCase() == 'halal'
-                                  ? Icons.check_circle
-                                  : Icons.cancel,
-                              color: Colors.white,
-                              size: 20,
-                            ),
-                            const SizedBox(width: 8),
+                            _buildHalalBadgeModern(controller),
                             Text(
-                              controller.halalStatus.toUpperCase(),
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
+                              controller.quantity != 'N/A' ? controller.quantity : '',
+                              style: TextStyle(
                                 fontSize: 16,
-                                letterSpacing: 1.2,
+                                color: Colors.grey.shade600,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                           ],
                         ),
-                      ),
-                    ],
+
+                        const SizedBox(height: 16),
+
+                        Text(
+                          controller.productData['product_name'] ?? 'Unknown Product',
+                          style: TextStyle(
+                            fontSize: 28,
+                            fontWeight: FontWeight.w800,
+                            fontFamily: 'Roboto',
+                            color: darkText,
+                            height: 1.1,
+                          ),
+                        ),
+
+                        // NEW: DISPLAY THE REASON (Why is it Haram/Masbooh?)
+                        if(controller.statusReason.value.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8.0),
+                            child: Row(
+                              children: [
+                                Icon(Icons.info_outline, size: 16, color: statusColor),
+                                const SizedBox(width: 5),
+                                Expanded(
+                                  child: Text(
+                                    controller.statusReason.value,
+                                    style: TextStyle(color: statusColor, fontWeight: FontWeight.w600, fontSize: 14),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+
+                        const SizedBox(height: 8),
+
+                        Text(
+                          controller.brands,
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w500,
+                            color: Colors.grey.shade500,
+                          ),
+                        ),
+
+                        const SizedBox(height: 24),
+
+                        // Nutri-Score
+                        _buildNutriScoreCard(controller),
+
+                        const SizedBox(height: 24),
+                      ],
+                    ),
                   ),
                 ),
 
-                // Sticky TabBar
+                // 3. Sticky Tab Bar
                 SliverPersistentHeader(
                   pinned: true,
                   delegate: _StickyTabBarDelegate(
-                    const TabBar(
+                    TabBar(
                       labelColor: Colors.white,
-                      unselectedLabelColor: Colors.grey,
-                      labelStyle: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 13,
-                      ),
-                      unselectedLabelStyle: TextStyle(
-                        fontWeight: FontWeight.w500,
-                        fontSize: 13,
-                      ),
+                      unselectedLabelColor: Colors.grey.shade600,
+                      labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                      indicatorSize: TabBarIndicatorSize.tab,
                       indicator: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [Color(0xFF43A047), Color(0xFF66BB6A)],
-                        ),
-                        borderRadius: BorderRadius.all(Radius.circular(12)),
+                        color: statusColor, // Tabs match the status color
+                        borderRadius: BorderRadius.circular(25),
                         boxShadow: [
-                          BoxShadow(
-                            color: Color(0xFF81C784),
-                            blurRadius: 8,
-                            offset: Offset(0, 3),
-                          ),
+                          BoxShadow(color: statusColor.withOpacity(0.4), blurRadius: 8, offset: const Offset(0, 4))
                         ],
                       ),
-                      indicatorSize: TabBarIndicatorSize.tab,
-                      indicatorPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                      tabs: [
-                        Tab(
-                          icon: Icon(Icons.favorite_border, size: 20),
-                          text: "Health",
-                        ),
-                        Tab(
-                          icon: Icon(Icons.receipt_long, size: 20),
-                          text: "Ingredients",
-                        ),
-                        Tab(
-                          icon: Icon(Icons.eco, size: 20),
-                          text: "Environment",
-                        ),
+                      dividerColor: Colors.transparent,
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      labelPadding: const EdgeInsets.symmetric(horizontal: 0),
+                      tabs: const [
+                        Tab(text: "Health"),
+                        Tab(text: "Ingredients"),
+                        Tab(text: "Feedback"),
                       ],
                     ),
+                    color: bgGrey,
                   ),
                 ),
               ];
             },
-            body: TabBarView(
-              children: [
-                // Health Tab with cards
-                _buildHealthTab(controller, barcode),
-                // Ingredients Tab with styled layout
-                _buildIngredientsTab(controller),
-                // Environment Tab with info cards
-                _buildEnvironmentTab(controller, barcode),
-              ],
+            body: Container(
+              color: bgGrey,
+              child: TabBarView(
+                children: [
+                  _buildHealthTab(controller),
+                  _buildIngredientsTab(controller),
+                  _buildFeedbackTab(controller),
+                ],
+              ),
             ),
           ),
         );
@@ -257,484 +290,406 @@ class ProductDetailScreen extends StatelessWidget {
     );
   }
 
-  // Health Tab with attractive cards
-  Widget _buildHealthTab(ProductController controller, String barcode) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Nutrition Score Cards
-          Row(
-            children: [
-              Expanded(
-                child: _buildScoreCard(
-                  title: "Nutri-Score",
-                  value: controller.nutriScore,
-                  icon: Icons.restaurant,
-                  color: Colors.orange.shade400,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _buildScoreCard(
-                  title: "NOVA Group",
-                  value: controller.novaGroup,
-                  icon: Icons.science,
-                  color: Colors.purple.shade400,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
+  // ===================== WIDGETS =====================
 
-          // Nutritional Information Card
-          Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [Colors.blue.shade50, Colors.white],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.blue.shade100),
-            ),
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(Icons.analytics, color: Colors.blue.shade700),
-                    const SizedBox(width: 8),
-                    const Text(
-                      "Nutritional Facts",
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF2D3436),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                _buildNutritionItem(
-                  "Calories",
-                  controller.calories,
-                  Icons.local_fire_department,
-                  Colors.red.shade400,
-                ),
-                _buildNutritionItem(
-                  "Proteins",
-                  controller.proteins,
-                  Icons.fitness_center,
-                  Colors.orange.shade400,
-                ),
-                _buildNutritionItem(
-                  "Fats",
-                  controller.fats,
-                  Icons.water_drop,
-                  Colors.yellow.shade700,
-                ),
-                _buildNutritionItem(
-                  "Saturated Fat",
-                  controller.saturatedFat,
-                  Icons.warning_amber,
-                  Colors.deepOrange.shade400,
-                ),
-                _buildNutritionItem(
-                  "Carbohydrates",
-                  controller.carbohydrates,
-                  Icons.bakery_dining,
-                  Colors.brown.shade400,
-                ),
-                _buildNutritionItem(
-                  "Sugars",
-                  controller.sugars,
-                  Icons.cake,
-                  Colors.pink.shade400,
-                ),
-                _buildNutritionItem(
-                  "Fiber",
-                  controller.fiber,
-                  Icons.grass,
-                  Colors.green.shade400,
-                ),
-                _buildNutritionItem(
-                  "Salt",
-                  controller.salt,
-                  Icons.grain,
-                  Colors.grey.shade600,
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget _buildNutriScoreCard(ProductController controller) {
+    String score = controller.nutriScore.toUpperCase();
+    if (score == 'N/A' || score.isEmpty) return const SizedBox.shrink();
 
-  // Ingredients Tab with modern design
-  Widget _buildIngredientsTab(ProductController controller) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Ingredients Section
-          Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [Colors.green.shade50, Colors.white],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.green.shade200),
-            ),
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: Colors.green.shade100,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Icon(Icons.list_alt, color: Colors.green.shade700),
-                    ),
-                    const SizedBox(width: 12),
-                    const Text(
-                      "Ingredients List",
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF2D3436),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  controller.ingredients.isNotEmpty
-                      ? controller.ingredients
-                      : "No ingredients information available",
-                  style: TextStyle(
-                    fontSize: 15,
-                    height: 1.6,
-                    color: Colors.grey.shade800,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
+    Color getScoreColor(String grade) {
+      switch (grade) {
+        case 'A': return const Color(0xFF008040); // Dark Green
+        case 'B': return const Color(0xFF85BB2F); // Light Green
+        case 'C': return const Color(0xFFFECB02); // Yellow
+        case 'D': return const Color(0xFFEE8100); // Orange
+        case 'E': return const Color(0xFFE63E11); // Red
+        default: return Colors.grey;
+      }
+    }
 
-          // Allergens Section
-          Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [Colors.red.shade50, Colors.white],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.red.shade200),
-            ),
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: Colors.red.shade100,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Icon(Icons.warning_rounded, color: Colors.red.shade700),
-                    ),
-                    const SizedBox(width: 12),
-                    const Text(
-                      "Allergen Warning",
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF2D3436),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  controller.allergens.isNotEmpty
-                      ? controller.allergens
-                      : "No allergen information available",
-                  style: TextStyle(
-                    fontSize: 15,
-                    height: 1.6,
-                    color: Colors.grey.shade800,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+    Color activeColor = getScoreColor(score);
 
-  // Environment Tab with info cards
-  Widget _buildEnvironmentTab(ProductController controller, String barcode) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Environmental Score
-          _buildScoreCard(
-            title: "Green Score",
-            value: controller.greenScore,
-            icon: Icons.eco,
-            color: Colors.teal.shade400,
-          ),
-          const SizedBox(height: 16),
-
-          // Product Info Card
-          Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [Colors.amber.shade50, Colors.white],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.amber.shade200),
-            ),
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(Icons.info_outline, color: Colors.amber.shade700),
-                    const SizedBox(width: 8),
-                    const Text(
-                      "Product Information",
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF2D3436),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                _buildInfoItem("Brand", controller.brands, Icons.branding_watermark),
-                _buildInfoItem("Quantity", controller.quantity, Icons.straighten),
-                _buildInfoItem("Barcode", barcode, Icons.qr_code_2),
-                _buildInfoItem("Packaging", controller.packaging, Icons.inventory_2),
-                _buildInfoItem("Labels", controller.labels, Icons.label),
-                _buildInfoItem("Categories", controller.categories, Icons.category),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // Origin & Distribution Card
-          Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [Colors.indigo.shade50, Colors.white],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.indigo.shade200),
-            ),
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(Icons.public, color: Colors.indigo.shade700),
-                    const SizedBox(width: 8),
-                    const Text(
-                      "Origin & Distribution",
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF2D3436),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                _buildInfoItem("Manufacturing", controller.manufacturingPlaces, Icons.factory),
-                _buildInfoItem("Available at", controller.stores, Icons.store),
-                _buildInfoItem("Countries", controller.countries, Icons.flag),
-                if (controller.url.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  GestureDetector(
-                    onTap: () {},
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: Colors.blue.shade700,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: const [
-                          Icon(Icons.link, color: Colors.white, size: 18),
-                          SizedBox(width: 6),
-                          Text(
-                            "Visit Official Website",
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // Helper widget for score cards
-  Widget _buildScoreCard({
-    required String title,
-    required String value,
-    required IconData icon,
-    required Color color,
-  }) {
     return Container(
+      width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [color.withOpacity(0.8), color],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: Colors.white,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: color.withOpacity(0.3),
-            blurRadius: 8,
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 10,
             offset: const Offset(0, 4),
           ),
         ],
+        border: Border.all(color: Colors.grey.shade200),
       ),
-      child: Column(
-        children: [
-          Icon(icon, color: Colors.white, size: 32),
-          const SizedBox(height: 8),
-          Text(
-            title,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 13,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            value.isNotEmpty ? value : "N/A",
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // Helper widget for nutrition items
-  Widget _buildNutritionItem(String label, String value, IconData icon, Color color) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Container(
-            padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(
-              color: color.withOpacity(0.2),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(icon, size: 18, color: color),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              label,
-              style: const TextStyle(
-                fontWeight: FontWeight.w600,
-                fontSize: 15,
+          // LEFT: The Official Graphic (Scale)
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                "NUTRI-SCORE",
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w900,
+                  color: Color(0xFF2D3436),
+                  letterSpacing: 0.5,
+                ),
               ),
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: color.withOpacity(0.15),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              value.isNotEmpty ? value : "N/A",
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                color: color,
-                fontSize: 14,
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  _buildOfficialBox('A', getScoreColor('A'), score),
+                  _buildOfficialBox('B', getScoreColor('B'), score),
+                  _buildOfficialBox('C', getScoreColor('C'), score),
+                  _buildOfficialBox('D', getScoreColor('D'), score),
+                  _buildOfficialBox('E', getScoreColor('E'), score),
+                ],
               ),
-            ),
+            ],
           ),
-        ],
-      ),
-    );
-  }
 
-  // Helper widget for info items
-  Widget _buildInfoItem(String label, String value, IconData icon) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 20, color: Colors.grey.shade600),
-          const SizedBox(width: 12),
+          const SizedBox(width: 24),
+
+          // RIGHT: Explanation
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: Colors.grey.shade600,
-                    fontWeight: FontWeight.w500,
+                RichText(
+                  text: TextSpan(
+                    children: [
+                      TextSpan(
+                        text: "Score: ",
+                        style: TextStyle(
+                          color: Colors.grey.shade600,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      TextSpan(
+                        text: score,
+                        style: TextStyle(
+                          color: activeColor,
+                          fontSize: 24,
+                          fontWeight: FontWeight.w900,
+                          fontFamily: 'Roboto',
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 4),
                 Text(
-                  value.isNotEmpty ? value : "Not available",
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF2D3436),
+                  controller.nutriScoreDescription,
+                  style: TextStyle(
+                    color: Colors.grey.shade800,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildOfficialBox(String letter, Color color, String currentScore) {
+    bool isActive = letter == currentScore;
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 300),
+      width: isActive ? 34 : 22,
+      height: isActive ? 40 : 32,
+      margin: const EdgeInsets.symmetric(horizontal: 1),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(isActive ? 8 : 4),
+        boxShadow: isActive
+            ? [BoxShadow(color: color.withOpacity(0.4), blurRadius: 8, offset: const Offset(0, 4))]
+            : null,
+      ),
+      child: Center(
+        child: Text(
+          letter,
+          style: TextStyle(
+            color: Colors.white.withOpacity(isActive ? 1.0 : 0.7),
+            fontWeight: FontWeight.bold,
+            fontSize: isActive ? 20 : 12,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNotFoundState() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.search_off_rounded, size: 80, color: Colors.grey.shade300),
+          const SizedBox(height: 20),
+          Text(
+            "Product Not Found",
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.grey.shade600),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // UPDATED: Now supports MASBOOH state via Controller logic
+  Widget _buildHalalBadgeModern(ProductController controller) {
+    Color color = controller.halalStatusColor;
+    String text = controller.halalStatus.toUpperCase();
+
+    IconData icon;
+    if (text == 'HALAL') {
+      icon = Icons.check_circle_rounded;
+    } else if (text == 'HARAM') {
+      icon = Icons.cancel_rounded;
+    } else {
+      icon = Icons.help_outline_rounded; // Masbooh icon
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: color.withOpacity(0.2)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, color: color, size: 18),
+          const SizedBox(width: 8),
+          Text(
+            text,
+            style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 13, letterSpacing: 1),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHealthTab(ProductController controller) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        children: [
+          _buildNutritionCard("Energy", controller.calories, Icons.local_fire_department_rounded, Colors.orange, "kcal"),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(child: _buildNutritionCardSmall("Protein", controller.proteins, Icons.fitness_center, Colors.blue)),
+              const SizedBox(width: 16),
+              Expanded(child: _buildNutritionCardSmall("Carbs", controller.carbohydrates, Icons.bakery_dining, Colors.amber)),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(child: _buildNutritionCardSmall("Fats", controller.fats, Icons.water_drop, Colors.redAccent)),
+              const SizedBox(width: 16),
+              Expanded(child: _buildNutritionCardSmall("Sugar", controller.sugars, Icons.icecream, Colors.pink)),
+            ],
+          ),
+          const SizedBox(height: 16),
+          _buildNutritionCard("Salt", controller.salt, Icons.grain, Colors.grey, "g"),
+          const SizedBox(height: 40),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNutritionCard(String title, String value, IconData icon, Color color, String unit) {
+    final displayValue = value == '0' || value == 'N/A' ? 'N/A' : '$value$unit';
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 15, offset: const Offset(0, 5))],
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: color.withOpacity(0.1), shape: BoxShape.circle),
+            child: Icon(icon, color: color, size: 24),
+          ),
+          const SizedBox(width: 20),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: TextStyle(color: Colors.grey.shade500, fontSize: 13, fontWeight: FontWeight.w600)),
+              Text(displayValue, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF2D3436))),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNutritionCardSmall(String title, String value, IconData icon, Color color) {
+    final displayValue = value == '0' || value == 'N/A' ? 'N/A' : '$value g';
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 15, offset: const Offset(0, 5))],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(color: color.withOpacity(0.1), shape: BoxShape.circle),
+            child: Icon(icon, color: color, size: 20),
+          ),
+          const SizedBox(height: 16),
+          Text(title, style: TextStyle(color: Colors.grey.shade500, fontSize: 13, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 4),
+          Text(displayValue, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF2D3436))),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildIngredientsTab(ProductController controller) {
+    final String rawIngredients = controller.ingredients;
+    List<String> ingredientsList = [];
+    if (rawIngredients.isNotEmpty && rawIngredients != 'Not specified') {
+      ingredientsList = rawIngredients.split(',').map((e) => e.trim().replaceAll(RegExp(r'[\._]'), '')).toList();
+    }
+
+    String formattedAllergens = 'None';
+    if (controller.allergens.isNotEmpty && controller.allergens != 'None') {
+      formattedAllergens = controller.allergens.split(',').map((e) {
+        return e.replaceAll('en:', '').trim().capitalizeFirst;
+      }).join(', ');
+    }
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (formattedAllergens != 'None') ...[
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF5F5),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: const Color(0xFFFFE3E3)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Row(
+                    children: [
+                      Icon(Icons.warning_amber_rounded, color: Colors.redAccent, size: 22),
+                      SizedBox(width: 8),
+                      Text("Allergens Detected", style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold, fontSize: 16)),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Text(formattedAllergens, style: const TextStyle(color: Color(0xFF2D3436), fontSize: 15, height: 1.5)),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+          ],
+          const Text("Ingredients List", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF2D3436))),
+          const SizedBox(height: 16),
+          if (ingredientsList.isNotEmpty)
+            Wrap(
+              spacing: 8,
+              runSpacing: 10,
+              children: ingredientsList.map((ing) {
+                return Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(30),
+                    border: Border.all(color: Colors.grey.shade200),
+                  ),
+                  child: Text(
+                    ing.capitalizeFirst ?? ing,
+                    style: TextStyle(fontSize: 14, color: Colors.grey.shade800, fontWeight: FontWeight.w500),
+                  ),
+                );
+              }).toList(),
+            )
+          else
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+              child: const Text("No ingredients data available.", style: TextStyle(color: Colors.grey)),
+            ),
+          const SizedBox(height: 40),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFeedbackTab(ProductController controller) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(24),
+              boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 20, offset: const Offset(0, 5))],
+            ),
+            child: Column(
+              children: [
+                Icon(Icons.flag_rounded, size: 48, color: Colors.green.shade400),
+                const SizedBox(height: 16),
+                const Text("Report Inaccuracy", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                Text("Is the Halal/Haram status incorrect? Let us know.", textAlign: TextAlign.center, style: TextStyle(color: Colors.grey.shade500)),
+                const SizedBox(height: 24),
+                TextField(
+                  maxLines: 4,
+                  decoration: InputDecoration(
+                    hintText: "Type your feedback here...",
+                    hintStyle: TextStyle(color: Colors.grey.shade400),
+                    filled: true,
+                    fillColor: Colors.grey.shade50,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+                    contentPadding: const EdgeInsets.all(16),
+                  ),
+                ),
+                const SizedBox(height: 24),
+                SizedBox(
+                  width: double.infinity,
+                  height: 54,
+                  child: ElevatedButton(
+                    onPressed: () {
+                      Get.snackbar("Sent", "Thanks for your help!", backgroundColor: Colors.green, colorText: Colors.white, margin: const EdgeInsets.all(16));
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF2ECC71),
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    ),
+                    child: const Text("Submit Feedback", style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
                   ),
                 ),
               ],
@@ -746,101 +701,64 @@ class ProductDetailScreen extends StatelessWidget {
   }
 
   Widget _buildProductImage(ProductController controller) {
-    String? imageUrl;
-
-    try {
-      final images = controller.productData['images'];
-      final imageUrl1 = controller.productData['image_url'];
-      final imageUrl2 = controller.productData['image_front_url'];
-      final imageUrl3 = controller.productData['image_front_small_url'];
-
-      if (images != null) {
-        imageUrl = images['front']?['display']?.toString() ??
-            images['front']?['url']?.toString() ??
-            images['front']?['small']?.toString();
-      }
-
-      imageUrl ??= imageUrl1?.toString() ??
-          imageUrl2?.toString() ??
-          imageUrl3?.toString();
-    } catch (e) {
-      print('Error extracting image URL: $e');
-    }
-
-    if (imageUrl != null && imageUrl.isNotEmpty) {
-      return Image.network(
-        imageUrl,
-        width: double.infinity,
-        height: 280,
-        fit: BoxFit.contain,
-        loadingBuilder: (context, child, loadingProgress) {
-          if (loadingProgress == null) return child;
-          return Center(
-            child: CircularProgressIndicator(
-              value: loadingProgress.expectedTotalBytes != null
-                  ? loadingProgress.cumulativeBytesLoaded /
-                  loadingProgress.expectedTotalBytes!
-                  : null,
-              color: Colors.green.shade700,
-            ),
-          );
-        },
-        errorBuilder: (context, error, stackTrace) {
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.broken_image, size: 80, color: Colors.grey.shade300),
-                const SizedBox(height: 8),
-                Text(
-                  'Image not available',
-                  style: TextStyle(color: Colors.grey.shade500),
-                ),
-              ],
-            ),
-          );
-        },
+    String imageUrl = controller.productImageUrl;
+    if (imageUrl.isNotEmpty) {
+      return GestureDetector(
+        onTap: () => Get.to(() => FullScreenImageScreen(imageUrl: imageUrl)),
+        child: Image.network(
+          imageUrl,
+          fit: BoxFit.cover,
+          loadingBuilder: (context, child, loadingProgress) {
+            if (loadingProgress == null) return child;
+            return Center(
+              child: CircularProgressIndicator(
+                value: loadingProgress.expectedTotalBytes != null
+                    ? loadingProgress.cumulativeBytesLoaded / loadingProgress.expectedTotalBytes!
+                    : null,
+                color: Colors.white,
+              ),
+            );
+          },
+          errorBuilder: (c, e, s) => Container(color: Colors.grey.shade100, child: const Icon(Icons.broken_image, color: Colors.grey, size: 50)),
+        ),
       );
     }
-
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.image_not_supported, size: 80, color: Colors.grey.shade300),
-          const SizedBox(height: 8),
-          Text(
-            'No image available',
-            style: TextStyle(color: Colors.grey.shade500),
-          ),
-        ],
-      ),
+    return Container(
+      color: Colors.grey.shade100,
+      child: Icon(Icons.image_not_supported, size: 50, color: Colors.grey.shade400),
     );
   }
 }
 
-// Custom SliverPersistentHeaderDelegate for sticky TabBar
+class FullScreenImageScreen extends StatelessWidget {
+  final String imageUrl;
+  const FullScreenImageScreen({super.key, required this.imageUrl});
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(backgroundColor: Colors.black, iconTheme: const IconThemeData(color: Colors.white)),
+      body: Center(child: InteractiveViewer(child: Image.network(imageUrl))),
+    );
+  }
+}
+
 class _StickyTabBarDelegate extends SliverPersistentHeaderDelegate {
-  const _StickyTabBarDelegate(this.tabBar);
-
   final TabBar tabBar;
-
+  final Color color;
+  const _StickyTabBarDelegate(this.tabBar, {this.color = Colors.white});
   @override
-  double get minExtent => tabBar.preferredSize.height;
+  double get minExtent => tabBar.preferredSize.height + 16;
   @override
-  double get maxExtent => tabBar.preferredSize.height;
-
+  double get maxExtent => tabBar.preferredSize.height + 16;
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
     return Container(
-      color: Colors.white,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      color: color,
+      alignment: Alignment.center,
       child: tabBar,
     );
   }
-
   @override
-  bool shouldRebuild(_StickyTabBarDelegate oldDelegate) {
-    return tabBar != oldDelegate.tabBar;
-  }
+  bool shouldRebuild(_StickyTabBarDelegate oldDelegate) => tabBar != oldDelegate.tabBar;
 }

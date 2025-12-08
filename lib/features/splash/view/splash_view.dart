@@ -35,7 +35,7 @@ class SplashView extends StatelessWidget {
                   height: sh(130),
                   width: sw(130),
                   child: Image.asset(
-                    "assets/logo.png",
+                    "assets/logo.jpg",
                     fit: BoxFit.contain,
                   ),
                 ),
