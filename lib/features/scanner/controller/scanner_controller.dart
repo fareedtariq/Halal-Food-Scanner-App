@@ -4,7 +4,11 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 
+// --- 1. ADD THESE IMPORTS ---
+import 'package:openfoodfacts/openfoodfacts.dart'; // Needed for Product model
+import '../../home/controller/history_controller.dart';
 import '../../product/views/products_view.dart';
+import '../../product/views/product_add_view.dart';
 
 class ScannerController extends GetxController {
   MobileScannerController? scannerController;
@@ -34,8 +38,6 @@ class ScannerController extends GetxController {
       );
 
       print('⏳ [ScannerController] Waiting for camera to start...');
-
-      // Give a small delay for initialization
       await Future.delayed(const Duration(milliseconds: 500));
 
       isCameraInitialized.value = true;
@@ -68,13 +70,9 @@ class ScannerController extends GetxController {
     isProcessing.value = true;
     scannedBarcode.value = barcode;
 
-    // Vibrate or provide feedback
     print('🔔 [ScannerController] Providing haptic feedback');
-
-    // Simulate network delay
     await Future.delayed(const Duration(milliseconds: 500));
 
-    // Fetch product data (backend commented out)
     await fetchProductData(barcode);
   }
 
@@ -96,24 +94,42 @@ class ScannerController extends GetxController {
 
       print('📥 [ScannerController] Response: ${response.statusCode}');
 
+      // --- SCENARIO 1: Product Found ---
       if (response.statusCode == 200) {
         final Map<String, dynamic> data = jsonDecode(response.body);
 
-        if (data["product"] == null) {
-          Get.snackbar(
-            "Not Found",
-            "This product is not available in OpenFoodFacts database.",
-            backgroundColor: Colors.orange,
-            colorText: Colors.white,
-          );
+        if (data["product"] == null || data["status"] == 0) {
+          print('⚠️ [ScannerController] Product data is incomplete. Navigating to Add Screen.');
+          Get.off(() => ProductAddView(barcode: barcode));
         } else {
-          print('✅ [ScannerController] Product found: ${data["product"]}');
+          print('✅ [ScannerController] Product found: ${data["product"]["product_name"]}');
 
-          // Navigate by passing barcode only
+          // --- 2. SAVE TO HISTORY HERE ---
+          try {
+            // Convert the raw JSON to the 'Product' object needed by HistoryController
+            final productForHistory = Product.fromJson(data['product']);
+
+            // Put the controller (in case it's not created yet) and add the item
+            Get.put(HistoryController()).addToHistory(productForHistory);
+            print("💾 [ScannerController] Saved to history successfully");
+          } catch (e) {
+            print("⚠️ [ScannerController] Failed to save history: $e");
+          }
+          // -------------------------------
+
           Get.to(() => ProductDetailScreen(barcode: barcode));
         }
+      }
 
-      } else {
+      // --- SCENARIO 2: Product Not Found (404) ---
+      else if (response.statusCode == 404) {
+        print('❌ [ScannerController] Product not found (404). Navigating to Add Screen.');
+        Get.off(() => ProductAddView(barcode: barcode));
+      }
+
+      // --- SCENARIO 3: Actual Server Error ---
+      else {
+        print('❌ [ScannerController] Server Error: ${response.statusCode}');
         Get.snackbar(
           "Error",
           "Server returned error ${response.statusCode}",
@@ -125,7 +141,7 @@ class ScannerController extends GetxController {
       print('❌ [ScannerController] API Error: $e');
 
       Get.snackbar(
-        "Error",
+        "Connection Error",
         "Failed to connect to API",
         backgroundColor: Colors.red,
         colorText: Colors.white,
@@ -135,64 +151,41 @@ class ScannerController extends GetxController {
     }
   }
 
-
-  /// Toggle flash/torch
   void toggleTorch() {
-    if (scannerController == null) {
-      print('⚠️ [ScannerController] Scanner not initialized');
-      return;
-    }
-
+    if (scannerController == null) return;
     try {
-      print('🔦 [ScannerController] Toggling torch');
       scannerController?.toggleTorch();
       isTorchOn.value = !isTorchOn.value;
-      print('💡 [ScannerController] Torch is now: ${isTorchOn.value ? "ON" : "OFF"}');
     } catch (e) {
-      print('❌ [ScannerController] Error toggling torch: $e');
+      print('❌ Error toggling torch: $e');
     }
   }
 
-  /// Stop scanner
   void stopScanner() {
-    if (scannerController == null) {
-      print('⚠️ [ScannerController] Scanner not initialized');
-      return;
-    }
-
+    if (scannerController == null) return;
     try {
-      print('🛑 [ScannerController] Stopping scanner');
       scannerController?.stop();
     } catch (e) {
-      print('❌ [ScannerController] Error stopping scanner: $e');
+      print('❌ Error stopping scanner: $e');
     }
   }
 
-  /// Restart scanner
   void restartScanner() {
     if (scannerController == null) {
-      print('⚠️ [ScannerController] Scanner not initialized, reinitializing...');
       initializeScanner();
       return;
     }
-
     try {
-      print('🔄 [ScannerController] Restarting scanner');
       scannerController?.start();
       isProcessing.value = false;
     } catch (e) {
-      print('❌ [ScannerController] Error restarting scanner: $e');
+      print('❌ Error restarting scanner: $e');
     }
   }
 
   @override
   void onClose() {
-    print('🗑️ [ScannerController] onClose called - disposing scanner');
-    try {
-      scannerController?.dispose();
-    } catch (e) {
-      print('❌ [ScannerController] Error disposing scanner: $e');
-    }
+    scannerController?.dispose();
     super.onClose();
   }
 }

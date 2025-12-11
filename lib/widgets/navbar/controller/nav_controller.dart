@@ -9,16 +9,12 @@ class BottomNavbarController extends GetxController {
     selectedIndex.value = index;
   }
 
+  /// Helper to jump directly to Profile/Account tab
+  /// (Assuming Profile is the last tab, e.g., index 3)
+  void goToProfileTab() {
+    selectedIndex.value = 3;
+  }
+
   /// Get current selected index
   int get currentIndex => selectedIndex.value;
-
-  /// Check if a specific tab is selected
-  bool isTabSelected(int index) {
-    return selectedIndex.value == index;
-  }
-
-  /// Reset to home tab
-  void resetToHome() {
-    selectedIndex.value = 0;
-  }
 }

@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
+import 'package:flutter/services.dart'; // Needed for SystemNavigator
 import 'package:get/get.dart';
+import 'package:halal_scanner/features/home/views/account_view.dart';
+import 'package:halal_scanner/features/home/views/history_view.dart';
+import 'package:halal_scanner/features/home/views/search_view.dart';
+
+// --- Controller & Widget Imports ---
 import '../../../widgets/navbar/controller/nav_controller.dart';
 import '../../../widgets/navbar/views/nav_view.dart';
 import '../controller/home_controller.dart';
-
 
 class HomeScreen extends StatelessWidget {
   HomeScreen({super.key});
@@ -14,303 +18,211 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      print('HomeScreen rebuilt. Products: ${controller.recentlyScanned.length}');
-    });
-
+    // --- Responsive Utils ---
     final screenWidth = MediaQuery.of(context).size.width;
     final screenHeight = MediaQuery.of(context).size.height;
-
     const baseWidth = 440.0;
     const baseHeight = 956.0;
 
     double sw(double w) => w * screenWidth / baseWidth;
     double sh(double h) => h * screenHeight / baseHeight;
 
-    final List<Widget> pages = [
-      _buildHomePage(context, sw, sh),
-      const Center(child: Text('Search Page', style: TextStyle(fontSize: 24))),
-      const Center(child: Text('Profile Page', style: TextStyle(fontSize: 24))),
-      const Center(child: Text('Orders Page', style: TextStyle(fontSize: 24))),
-    ];
+    // FIX 1: PopScope to handle Android Back Button Logic
+    return PopScope(
+      canPop: false,
+      onPopInvoked: (didPop) {
+        if (didPop) return;
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FA),
-      // Modern 2025 AppBar with gradient
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(70),
-        child: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                Colors.green.shade600,
-                Colors.green.shade700,
-                Colors.teal.shade600,
-              ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.green.shade300.withOpacity(0.3),
-                blurRadius: 12,
-                offset: const Offset(0, 3),
-              ),
-            ],
-          ),
-          child: AppBar(
-            backgroundColor: Colors.transparent,
-            elevation: 0,
-            centerTitle: false,
-            title: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 300),
-              transitionBuilder: (child, animation) {
-                return SizeTransition(
-                  sizeFactor: animation,
-                  axisAlignment: -1,
-                  child: FadeTransition(opacity: animation, child: child),
-                );
-              },
-              child: Obx(() {
-                if (controller.isSearching.value) {
-                  return Container(
-                    key: const ValueKey("searchField"),
-                    height: 45,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(30),
-                    ),
-                    child: TextField(
-                      controller: controller.searchController,
-                      autofocus: true,
-                      onChanged: controller.onSearchChanged,
-                      style: const TextStyle(fontSize: 15),
-                      decoration: InputDecoration(
-                        hintText: "Search halal products...",
-                        hintStyle: TextStyle(color: Colors.grey.shade500),
-                        prefixIcon: Icon(Icons.search, color: Colors.green.shade600),
-                        suffixIcon: IconButton(
-                          icon: Icon(Icons.close, color: Colors.grey.shade600),
-                          onPressed: () => controller.toggleSearch(),
-                        ),
-                        border: InputBorder.none,
-                        contentPadding: const EdgeInsets.only(top: 10),
-                      ),
-                    ),
-                  );
-                }
+        // If the bottom nav is NOT on Home (0), force it to Home
+        if (navbarController.selectedIndex.value != 0) {
+          navbarController.changeTab(0);
+        } else {
+          // If already on Home, exit the app
+          SystemNavigator.pop();
+        }
+      },
+      child: Scaffold(
+        backgroundColor: const Color(0xFFF8F9FA),
 
-                return Row(
-                  key: const ValueKey("normalAppBar"),
-                  children: [
-                    // Location with icon
-                    Expanded(
-                      child: GestureDetector(
-                        onTap: controller.changeLocation,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.location_on,
-                              color: Colors.white,
-                              size: 20,
-                            ),
-                            const SizedBox(width: 8),
-                            Flexible(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Text(
-                                    'Location',
-                                    style: TextStyle(
-                                      color: Colors.white.withOpacity(0.8),
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                  Obx(() => Text(
-                                    controller.location.value,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                    overflow: TextOverflow.ellipsis,
-                                  )),
-                                ],
-                              ),
-                            ),
-                            Icon(
-                              Icons.keyboard_arrow_down,
-                              color: Colors.white.withOpacity(0.8),
-                              size: 20,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                );
-              }),
-            ),
-            actions: [
-              // Search Button
-              IconButton(
-                icon: const Icon(Icons.search, color: Colors.white, size: 22),
-                onPressed: () => controller.toggleSearch(),
-              ),
-
-              // Notification Button with Badge
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  IconButton(
-                    icon: const Icon(
-                      Icons.notifications_outlined,
-                      color: Colors.white,
-                      size: 22,
-                    ),
-                    onPressed: () => controller.toggleNotification(),
-                  ),
-                  Obx(() => controller.hasNotifications.value
-                      ? Positioned(
-                    right: 14,
-                    top: 10,
-                    child: Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: Colors.red.shade400,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 1.5),
-                      ),
-                    ),
-                  )
-                      : const SizedBox.shrink()),
-
-                  // Notification Dropdown
-                  Obx(() {
-                    return controller.isNotificationOpen.value
-                        ? Positioned(
-                      right: 0,
-                      top: 60,
-                      child: Material(
-                        elevation: 8,
-                        borderRadius: BorderRadius.circular(16),
-                        child: Container(
-                          width: 280,
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  const Text(
-                                    "Notifications",
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 17,
-                                    ),
-                                  ),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 8, vertical: 4),
-                                    decoration: BoxDecoration(
-                                      color: Colors.red.shade50,
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                    child: Text(
-                                      "3",
-                                      style: TextStyle(
-                                        color: Colors.red.shade700,
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 12,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 12),
-                              _buildNotificationItem(
-                                Icons.local_shipping_outlined,
-                                "Order shipped",
-                                "Your order #123 has been shipped",
-                                Colors.blue,
-                              ),
-                              _buildNotificationItem(
-                                Icons.discount_outlined,
-                                "Discount Offer",
-                                "New deals available today!",
-                                Colors.orange,
-                              ),
-                              _buildNotificationItem(
-                                Icons.system_update_outlined,
-                                "App Update",
-                                "Version 1.2.0 is now live!",
-                                Colors.green,
-                              ),
-                              const SizedBox(height: 12),
-                              GestureDetector(
-                                onTap: () {
-                                  controller.toggleNotification();
-                                },
-                                child: Center(
-                                  child: Text(
-                                    "View all notifications",
-                                    style: TextStyle(
-                                      color: Colors.green.shade700,
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    )
-                        : const SizedBox.shrink();
-                  }),
+        // --- AppBar (Only used for Home) ---
+        appBar: PreferredSize(
+          preferredSize: const Size.fromHeight(70),
+          child: Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  Colors.green.shade600,
+                  Colors.green.shade700,
+                  Colors.teal.shade600,
                 ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
               ),
-            ],
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.green.shade300.withOpacity(0.3),
+                  blurRadius: 12,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: AppBar(
+              backgroundColor: Colors.transparent,
+              elevation: 0,
+              centerTitle: false,
+              title: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 300),
+                child: Obx(() => controller.isSearching.value
+                    ? _buildSearchField(controller)
+                    : _buildLocationRow(controller)
+                ),
+              ),
+              actions: [
+                IconButton(
+                  icon: const Icon(Icons.search, color: Colors.white, size: 22),
+                  onPressed: () => controller.toggleSearch(),
+                ),
+                const SizedBox(width: 8),
+              ],
+            ),
           ),
         ),
-      ),
-      body: Obx(() => pages[navbarController.selectedIndex.value]),
 
-      // Use custom bottom navbar
-      bottomNavigationBar: BottomNavbarView(
-        onTabChanged: (index) {
-          // Close search when changing tabs
-          if (controller.isSearching.value) {
-            controller.toggleSearch();
-          }
-        },
-      ),
+        // --- Body (Always Home Content) ---
+        body: _buildHomePage(context, sw, sh),
 
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      floatingActionButton: ScanFAB(
-        onPressed: controller.scanAction,
+        // --- Bottom Navbar ---
+        // FIX 2: Wrapped in Obx and added logic to reset tab on return
+        bottomNavigationBar: Obx(() => BottomNavbarView(
+          // Ensure your BottomNavbarView accepts this 'currentIndex' to update visually!
+          // If it doesn't, you might need to add it to your NavView constructor.
+          currentIndex: navbarController.selectedIndex.value,
+
+          onTabChanged: (index) {
+            // 1. Update the controller immediately so the icon highlights
+            navbarController.changeTab(index);
+
+            switch (index) {
+              case 0:
+              // Stay on Home
+                break;
+              case 1:
+                Get.to(() => const SearchScreen(), transition: Transition.fadeIn)
+                // FIX 3: When coming back from Search, reset tab to 0
+                    ?.then((_) => navbarController.changeTab(0));
+                break;
+              case 2:
+              // Navigate to Account Page (Push new screen)
+                Get.to(() => const AccountScreen(), transition: Transition.rightToLeft)
+                // FIX 3: When coming back from Account, reset tab to 0
+                    ?.then((_) => navbarController.changeTab(0));
+                break;
+              case 3:
+                Get.to(() => const HistoryScreen(), transition: Transition.leftToRightWithFade)
+                // FIX 3: When coming back from History, reset tab to 0
+                    ?.then((_) => navbarController.changeTab(0));
+                break;
+            }
+
+            // Reset search if open when leaving/clicking
+            if (controller.isSearching.value) {
+              controller.toggleSearch();
+            }
+          },
+        )),
+
+        floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+        floatingActionButton: ScanFAB(
+          onPressed: controller.scanAction,
+        ),
       ),
     );
   }
 
-  Widget _buildHomePage(
-      BuildContext context, double Function(double) sw, double Function(double) sh) {
+  // --- Helper Widgets: AppBar ---
+
+  Widget _buildSearchField(HomeController controller) {
+    return Container(
+      key: const ValueKey("searchField"),
+      height: 45,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(30),
+      ),
+      child: TextField(
+        controller: controller.searchController,
+        autofocus: true,
+        onChanged: controller.onSearchChanged,
+        style: const TextStyle(fontSize: 15),
+        decoration: InputDecoration(
+          hintText: "Search halal products...",
+          hintStyle: TextStyle(color: Colors.grey.shade500),
+          prefixIcon: Icon(Icons.search, color: Colors.green.shade600),
+          suffixIcon: IconButton(
+            icon: Icon(Icons.close, color: Colors.grey.shade600),
+            onPressed: () => controller.toggleSearch(),
+          ),
+          border: InputBorder.none,
+          contentPadding: const EdgeInsets.only(top: 10),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLocationRow(HomeController controller) {
+    return Row(
+      key: const ValueKey("normalAppBar"),
+      children: [
+        Expanded(
+          child: GestureDetector(
+            onTap: controller.changeLocation,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.location_on, color: Colors.white, size: 20),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        'Location',
+                        style: TextStyle(
+                          color: Colors.white.withOpacity(0.8),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      Obx(() => Text(
+                        controller.location.value,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      )),
+                    ],
+                  ),
+                ),
+                Icon(Icons.keyboard_arrow_down, color: Colors.white.withOpacity(0.8), size: 20),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // --- Home Page Content ---
+
+  Widget _buildHomePage(BuildContext context, double Function(double) sw, double Function(double) sh) {
     return SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          /// Enhanced Banner with Gradient
+          /// Banner
           Container(
             margin: EdgeInsets.all(sw(16)),
             height: sh(190),
@@ -467,7 +379,7 @@ class HomeScreen extends StatelessWidget {
 
           SizedBox(height: sh(12)),
 
-          /// Product Grid View with Flexible Height (Fixed Pixel Overflow)
+          /// Product Grid View
           Padding(
             padding: EdgeInsets.symmetric(horizontal: sw(14)),
             child: Obx(() {
@@ -483,14 +395,14 @@ class HomeScreen extends StatelessWidget {
                   crossAxisCount: 2,
                   crossAxisSpacing: sw(12),
                   mainAxisSpacing: sh(12),
-                  childAspectRatio: 0.75, // Dynamic ratio instead of fixed height
+                  childAspectRatio: 0.75,
                 ),
                 itemBuilder: (_, index) {
                   final product = controller.filteredProducts[index];
                   return _buildProductCard(
                     product['title'],
                     product['subtitle'],
-                    product['color'],
+                    controller.getStatusColor(product['subtitle'] ?? ''),
                     product['barcode'] ?? '',
                     product['image'] ?? '',
                     index,
@@ -507,6 +419,8 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
+  // --- Helper Widgets ---
+
   Widget _buildEmptyState(double Function(double) sw, double Function(double) sh) {
     return Center(
       child: Padding(
@@ -514,28 +428,17 @@ class HomeScreen extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.qr_code_scanner_outlined,
-              size: sw(80),
-              color: Colors.grey.shade400,
-            ),
+            Icon(Icons.qr_code_scanner_outlined, size: sw(80), color: Colors.grey.shade400),
             SizedBox(height: sh(16)),
             Text(
               'No Products Scanned Yet',
-              style: TextStyle(
-                fontSize: sw(20),
-                fontWeight: FontWeight.bold,
-                color: Colors.grey.shade700,
-              ),
+              style: TextStyle(fontSize: sw(20), fontWeight: FontWeight.bold, color: Colors.grey.shade700),
             ),
             SizedBox(height: sh(8)),
             Text(
               'Start scanning products to see them here',
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: sw(14),
-                color: Colors.grey.shade500,
-              ),
+              style: TextStyle(fontSize: sw(14), color: Colors.grey.shade500),
             ),
             SizedBox(height: sh(24)),
             ElevatedButton.icon(
@@ -545,59 +448,12 @@ class HomeScreen extends StatelessWidget {
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.green,
                 foregroundColor: Colors.white,
-                padding: EdgeInsets.symmetric(
-                  horizontal: sw(24),
-                  vertical: sh(16),
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(sw(30)),
-                ),
+                padding: EdgeInsets.symmetric(horizontal: sw(24), vertical: sh(16)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(sw(30))),
               ),
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildNotificationItem(IconData icon, String title, String desc, Color color) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: color.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(icon, size: 18, color: color),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 14,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  desc,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Colors.grey.shade600,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -630,7 +486,6 @@ class HomeScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Flexible image container
             Expanded(
               flex: 3,
               child: Container(
@@ -640,19 +495,14 @@ class HomeScreen extends StatelessWidget {
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
-                  borderRadius: BorderRadius.vertical(
-                    top: Radius.circular(sw(20)),
-                  ),
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(sw(20))),
                 ),
                 child: ClipRRect(
-                  borderRadius: BorderRadius.vertical(
-                    top: Radius.circular(sw(20)),
-                  ),
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(sw(20))),
                   child: _buildProductImage(imageUrl, sw),
                 ),
               ),
             ),
-            // Flexible text container
             Expanded(
               flex: 2,
               child: Padding(
@@ -664,11 +514,7 @@ class HomeScreen extends StatelessWidget {
                     Flexible(
                       child: Text(
                         title,
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: sw(15),
-                          color: Colors.grey.shade800,
-                        ),
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: sw(15), color: Colors.grey.shade800),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -676,11 +522,7 @@ class HomeScreen extends StatelessWidget {
                     SizedBox(height: sh(4)),
                     Text(
                       subtitle,
-                      style: TextStyle(
-                        fontSize: sw(12),
-                        color: statusColor,
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: TextStyle(fontSize: sw(12), color: statusColor, fontWeight: FontWeight.w600),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ],
@@ -709,32 +551,18 @@ class HomeScreen extends StatelessWidget {
               child: CircularProgressIndicator(
                 strokeWidth: 2,
                 value: loadingProgress.expectedTotalBytes != null
-                    ? loadingProgress.cumulativeBytesLoaded /
-                    loadingProgress.expectedTotalBytes!
+                    ? loadingProgress.cumulativeBytesLoaded / loadingProgress.expectedTotalBytes!
                     : null,
               ),
             ),
           );
         },
         errorBuilder: (context, error, stackTrace) {
-          return Center(
-            child: Icon(
-              Icons.fastfood_rounded,
-              size: sw(50),
-              color: Colors.grey.shade400,
-            ),
-          );
+          return Center(child: Icon(Icons.fastfood_rounded, size: sw(50), color: Colors.grey.shade400));
         },
       );
     }
-
-    return Center(
-      child: Icon(
-        Icons.fastfood_rounded,
-        size: sw(50),
-        color: Colors.grey.shade400,
-      ),
-    );
+    return Center(child: Icon(Icons.fastfood_rounded, size: sw(50), color: Colors.grey.shade400));
   }
 
   void _showDeleteOption(int index, String title) {
@@ -744,10 +572,7 @@ class HomeScreen extends StatelessWidget {
         title: const Text('Remove Product?'),
         content: Text('Do you want to remove "$title" from your recently scanned list?'),
         actions: [
-          TextButton(
-            onPressed: () => Get.back(),
-            child: const Text('Cancel'),
-          ),
+          TextButton(onPressed: () => Get.back(), child: const Text('Cancel')),
           ElevatedButton(
             onPressed: () {
               Get.back();
@@ -755,9 +580,7 @@ class HomeScreen extends StatelessWidget {
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.red,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
             child: const Text('Remove'),
           ),

@@ -2,6 +2,8 @@ import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'package:openfoodfacts/openfoodfacts.dart'; // Required for Product model
+import '../../home/controller/history_controller.dart';
 import '../../home/controller/home_controller.dart';
 
 class ProductController extends GetxController {
@@ -9,7 +11,7 @@ class ProductController extends GetxController {
   var isLoading = true.obs;
   var isFavorite = false.obs;
 
-  // NEW: Variable to explain WHY a status was chosen (e.g. "Contains E120")
+  // Variable to explain WHY a status was chosen (e.g. "Contains E120")
   var statusReason = "".obs;
 
   /// Fetch product details by barcode
@@ -31,43 +33,37 @@ class ProductController extends GetxController {
           productData.value = data['product'];
           productData['barcode'] = barcode;
 
-          print('Product fetched successfully: ${productData['product_name']}');
+          print('✅ Product fetched successfully: ${productData['product_name']}');
 
-          // Add this product to recently scanned
+          // ======================================================
+          // 👇 SAFE SAVE TO HISTORY
+          // ======================================================
+          try {
+            final cleanProduct = Product(
+              barcode: barcode,
+              productName: data['product']['product_name'] ?? 'Unknown Product',
+              brands: data['product']['brands'] ?? '',
+              imageFrontSmallUrl: data['product']['image_front_small_url'] ?? '',
+              nutriscore: data['product']['nutriscore_grade'] ?? '',
+            );
+
+            Get.put(HistoryController()).addToHistory(cleanProduct);
+          } catch (e) {
+            print("⚠️ History Save Warning: $e");
+          }
+          // ======================================================
+
           await _addToRecentlyScanned();
+
         } else {
           productData.value = {};
-          Get.snackbar(
-            "Not Found",
-            "Product not found in OpenFoodFacts",
-            backgroundColor: Colors.orange,
-            colorText: Colors.white,
-            snackPosition: SnackPosition.BOTTOM,
-            margin: const EdgeInsets.all(16),
-            borderRadius: 12,
-          );
+          _showErrorSnackbar("Not Found", "Product not found in database");
         }
       } else {
-        Get.snackbar(
-          "Error",
-          "Server returned ${response.statusCode}",
-          backgroundColor: Colors.red,
-          colorText: Colors.white,
-          snackPosition: SnackPosition.BOTTOM,
-          margin: const EdgeInsets.all(16),
-          borderRadius: 12,
-        );
+        _showErrorSnackbar("Error", "Server returned ${response.statusCode}");
       }
     } catch (e) {
-      Get.snackbar(
-        "Error",
-        "Failed to fetch product data: $e",
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-        snackPosition: SnackPosition.BOTTOM,
-        margin: const EdgeInsets.all(16),
-        borderRadius: 12,
-      );
+      _showErrorSnackbar("Connection Error", "Failed to connect: $e");
       print('Fetch error: $e');
     } finally {
       isLoading.value = false;
@@ -77,68 +73,54 @@ class ProductController extends GetxController {
   /// Add product to recently scanned list in HomeController
   Future<void> _addToRecentlyScanned() async {
     try {
-      print('Attempting to add product to recently scanned...');
-
-      // Try to get existing HomeController
       HomeController? homeController;
 
       if (Get.isRegistered<HomeController>()) {
         homeController = Get.find<HomeController>();
       } else {
         homeController = Get.put(HomeController(), permanent: true);
-        await Future.delayed(const Duration(milliseconds: 300));
       }
 
-      if (homeController == null) {
-        throw Exception('Failed to get or create HomeController');
+      if (homeController != null) {
+        final scannedProduct = {
+          'product_name': productData['product_name'] ?? 'Unknown Product',
+          'barcode': productData['barcode'] ?? '',
+          'quantity': productData['quantity'] ?? 'N/A',
+          'labels': productData['labels'] ?? '',
+          'ingredients_text': ingredients,
+          'image_url': productImageUrl,
+        };
+
+        homeController.addScannedProduct(scannedProduct);
       }
-
-      // Prepare product data for recently scanned
-      final scannedProduct = {
-        'product_name': productData['product_name'] ?? 'Unknown Product',
-        'barcode': productData['barcode'] ?? '',
-        'quantity': productData['quantity'] ?? 'N/A',
-        'labels': productData['labels'] ?? '',
-        'ingredients_text': ingredients,
-        'image_url': productImageUrl,
-      };
-
-      homeController.addScannedProduct(scannedProduct);
-      print('Product added successfully to history.');
-    } catch (e, stackTrace) {
-      print('Error adding to recently scanned: $e');
-      print('Stack trace: $stackTrace');
+    } catch (e) {
+      print('❌ Error adding to recently scanned: $e');
     }
   }
 
-  /// Get product image URL
+  // --- GETTERS ---
+
   String get productImageUrl {
     try {
       final images = productData['images'];
-      final directUrl = productData['image_url'];
-      final frontUrl = productData['image_front_url'];
-      final smallUrl = productData['image_front_small_url'];
+      final frontDisplay = images?['front']?['display']?.toString();
+      if (frontDisplay != null && frontDisplay.isNotEmpty) return frontDisplay;
 
-      if (images != null) {
-        final frontDisplay = images['front']?['display']?.toString();
-        final frontUrlNested = images['front']?['url']?.toString();
-        final frontSmall = images['front']?['small']?.toString();
+      final small = productData['image_front_small_url']?.toString();
+      if (small != null && small.isNotEmpty) return small;
 
-        if (frontDisplay != null && frontDisplay.isNotEmpty) return frontDisplay;
-        if (frontUrlNested != null && frontUrlNested.isNotEmpty) return frontUrlNested;
-        if (frontSmall != null && frontSmall.isNotEmpty) return frontSmall;
-      }
+      final front = productData['image_front_url']?.toString();
+      if (front != null && front.isNotEmpty) return front;
 
-      if (directUrl != null && directUrl.toString().isNotEmpty) return directUrl.toString();
-      if (frontUrl != null && frontUrl.toString().isNotEmpty) return frontUrl.toString();
-      if (smallUrl != null && smallUrl.toString().isNotEmpty) return smallUrl.toString();
+      final direct = productData['image_url']?.toString();
+      if (direct != null && direct.isNotEmpty) return direct;
+
     } catch (e) {
-      print('Error getting image URL: $e');
+      print('Error parsing image URL: $e');
     }
     return '';
   }
 
-  /// Toggle favorite
   void toggleFavorite() {
     isFavorite.value = !isFavorite.value;
     Get.snackbar(
@@ -153,7 +135,6 @@ class ProductController extends GetxController {
     );
   }
 
-  // --- INGREDIENTS GETTER ---
   String get ingredients {
     var text = productData['ingredients_text_en']?.toString();
     if (text == null || text.isEmpty) {
@@ -162,34 +143,72 @@ class ProductController extends GetxController {
     return (text != null && text.isNotEmpty) ? text : 'Not specified';
   }
 
-  // --- NEW & IMPROVED: ADVANCED HALAL STATUS LOGIC ---
+  List<dynamic> get ingredientsListDetailed {
+    return productData['ingredients'] ?? [];
+  }
+
+  // --- UPDATED: PARSE INGREDIENTS (CLEANER) ---
+  // This removes empty stars, underscores, and small garbage text
+  List<Map<String, dynamic>> parseIngredientsWithPercentages(String ingredientsText) {
+    List<Map<String, dynamic>> result = [];
+
+    // Split by comma
+    List<String> parts = ingredientsText.split(',');
+
+    for (String part in parts) {
+      // 1. Basic Clean
+      part = part.trim();
+
+      // 2. Remove specific junk characters (*, _, -)
+      String cleanName = part.replaceAll(RegExp(r'[\*_]'), '');
+      cleanName = cleanName.trim();
+
+      // 3. Skip if empty or too short (garbage data)
+      if (cleanName.isEmpty || cleanName.length < 2) continue;
+
+      // 4. Extract Percentage if exists
+      RegExp percentageRegex = RegExp(r'\(?(\d+(?:\.\d+)?)\s*%\)?');
+      Match? match = percentageRegex.firstMatch(cleanName);
+
+      if (match != null) {
+        String percentage = match.group(1)!;
+        String nameOnly = cleanName.replaceAll(percentageRegex, '').trim();
+        // Final cleanup of name
+        nameOnly = nameOnly.replaceAll(RegExp(r'[\._]'), '').trim();
+
+        if(nameOnly.isNotEmpty) {
+          result.add({'name': nameOnly, 'percentage': percentage});
+        }
+
+      } else {
+        String nameOnly = cleanName.replaceAll(RegExp(r'[\._]'), '').trim();
+        if (nameOnly.isNotEmpty) {
+          result.add({'name': nameOnly, 'percentage': ''});
+        }
+      }
+    }
+    return result;
+  }
+
+  // --- HALAL STATUS LOGIC ---
   String get halalStatus {
     final labels = productData['labels']?.toString().toLowerCase() ?? '';
     final ingText = ingredients.toLowerCase();
 
-    // ---- 1. HALAL LABEL (CERTIFIED) ----
+    // 1. HALAL CERTIFIED
     if (labels.contains('halal') ||
         ingText.contains('halal') ||
-        ingText.contains('halal gelatin') ||
-        ingText.contains('halal bovine gelatin')) {
+        ingText.contains('halal gelatin')) {
       statusReason.value = "Halal Certified";
       return 'halal';
     }
 
-    // ---- 2. ALWAYS HARAM INGREDIENTS ----
+    // 2. HARAM
     final List<String> haramKeywords = [
-      // Pork products
       'pork', 'porcine', 'lard', 'bacon', 'ham', 'swine', 'gelatin (pork)',
-      'pork gelatin', 'porcine gelatin',
-
-      // Alcohol
-      'alcohol', 'ethanol', 'wine', 'beer', 'rum', 'vodka', 'whiskey',
-      'brandy', 'liquor', 'cider', 'champagne',
-
-      // Haram additives
-      'e120', 'carmine', 'cochineal', // Red color from insects
-      'l-cysteine (e920)', 'e920',     // Hair-derived
-      'shellac', 'e904'
+      'pork gelatin', 'porcine gelatin', 'alcohol', 'ethanol', 'wine', 'beer',
+      'rum', 'vodka', 'whiskey', 'brandy', 'liquor', 'cider', 'champagne',
+      'e120', 'carmine', 'cochineal', 'l-cysteine (e920)', 'e920', 'shellac', 'e904'
     ];
 
     for (var word in haramKeywords) {
@@ -199,68 +218,48 @@ class ProductController extends GetxController {
       }
     }
 
-    // ---- 3. MASBOOH (DOUBTFUL) INGREDIENTS ----
+    // 3. MASHBOOH
     final List<String> masboohKeywords = [
-      'gelatin', // unknown source → doubtful
-      'e441',
-      'rennet',
-      'pepsin',
-      'enzymes',
-      'mono- and diglycerides',
-      'monoglycerides',
-      'diglycerides',
-      'e471',
-      'glycerin',
-      'glycerol',
-      'e422',
-      'e542',   // bone phosphate
-      'whey',   // may use animal rennet
+      'gelatin', 'e441', 'rennet', 'pepsin', 'enzymes', 'mono- and diglycerides',
+      'monoglycerides', 'diglycerides', 'e471', 'glycerin', 'glycerol', 'e422',
+      'e542', 'whey'
     ];
 
     for (var word in masboohKeywords) {
       if (ingText.contains(word)) {
-        // BUT: If gelatin is halal
-        if (ingText.contains('halal gelatin') ||
-            ingText.contains('bovine gelatin') ||
-            ingText.contains('fish gelatin')) {
+        if (ingText.contains('halal gelatin') || ingText.contains('fish gelatin')) {
           statusReason.value = "Gelatin from Halal/Fish source";
           return 'halal';
         }
-
         statusReason.value = "Contains Doubtful ingredient: ${word.capitalizeFirst}";
         return 'masbooh';
       }
     }
 
-    // ---- 4. VEGAN/VEGETARIAN = HALAL ----
-    if (labels.contains('vegan') ||
-        labels.contains('vegetarian') ||
-        ingText.contains('vegan')) {
+    // 4. VEGAN/VEGETARIAN
+    if (labels.contains('vegan') || labels.contains('vegetarian') || ingText.contains('vegan')) {
       statusReason.value = "Vegan/Vegetarian product — No animal ingredients";
       return 'halal';
     }
 
-    // ---- 5. If ingredients exist & no problems detected → HALAL ----
+    // 5. DEFAULT
     if (ingText.isNotEmpty && ingText != 'not specified') {
       statusReason.value = "No Haram or Doubtful ingredients detected";
       return 'halal';
     }
 
-    // ---- 6. If missing → MASBOOH ----
     statusReason.value = "Ingredients missing or unclear";
     return 'masbooh';
   }
 
-
-  /// Get halal status color
   Color get halalStatusColor {
     final status = halalStatus;
     if (status == 'halal') return const Color(0xFF2ECC71); // Green
     if (status == 'haram') return const Color(0xFFE74C3C); // Red
-    return const Color(0xFFF39C12); // Orange for Masbooh
+    return const Color(0xFFF39C12); // Orange
   }
 
-  /// Nutrition values (per 100g)
+  // --- NUTRITION ---
   String get calories => _getNutrientValue('energy-kcal_100g');
   String get proteins => _getNutrientValue('proteins_100g');
   String get fats => _getNutrientValue('fat_100g');
@@ -270,17 +269,17 @@ class ProductController extends GetxController {
   String get fiber => _getNutrientValue('fiber_100g');
   String get salt => _getNutrientValue('salt_100g');
 
-  /// Helper method to get nutrient value
   String _getNutrientValue(String key) {
     try {
       final value = productData['nutriments']?[key];
       if (value != null) {
-        return '${value.toString()}';
+        double numValue = double.parse(value.toString());
+        return numValue.toStringAsFixed(2);
       }
     } catch (e) {
-      print('Error getting nutrient $key: $e');
+      // print('Error getting nutrient $key');
     }
-    return '0';
+    return 'N/A';
   }
 
   String get allergens {
@@ -297,26 +296,17 @@ class ProductController extends GetxController {
     return 'None';
   }
 
-  /// Basic info
+  // Basic Info
   String get brands => (productData['brands'] ?? 'Unknown').toString();
   String get quantity => (productData['quantity'] ?? 'N/A').toString();
   String get packaging => (productData['packaging'] ?? 'N/A').toString();
   String get categories => (productData['categories'] ?? 'N/A').toString();
   String get labels => (productData['labels'] ?? 'N/A').toString();
-  String get manufacturingPlaces => (productData['manufacturing_places'] ?? 'N/A').toString();
-  String get stores => (productData['stores'] ?? 'N/A').toString();
-  String get countries => (productData['countries'] ?? 'N/A').toString();
-  String get url => (productData['url'] ?? '').toString();
 
-  /// Scores
-  String get nutriScore {
-    final score = productData['nutriscore_grade']?.toString() ?? '';
-    return score.isNotEmpty ? score.toUpperCase() : 'N/A';
-  }
+  String get nutriScore => (productData['nutriscore_grade']?.toString() ?? '').toUpperCase();
 
   String get nutriScoreDescription {
-    final score = nutriScore.toUpperCase();
-    switch (score) {
+    switch (nutriScore) {
       case 'A': return 'Very good nutritional quality';
       case 'B': return 'Good nutritional quality';
       case 'C': return 'Average nutritional quality';
@@ -326,13 +316,15 @@ class ProductController extends GetxController {
     }
   }
 
-  String get novaGroup {
-    final group = productData['nova_group']?.toString() ?? '';
-    return group.isNotEmpty ? 'Group $group' : 'N/A';
-  }
-
-  String get greenScore {
-    final score = productData['ecoscore_score']?.toString() ?? '';
-    return score.isNotEmpty ? '$score/100' : 'N/A';
+  void _showErrorSnackbar(String title, String message) {
+    Get.snackbar(
+      title,
+      message,
+      backgroundColor: Colors.red,
+      colorText: Colors.white,
+      snackPosition: SnackPosition.BOTTOM,
+      margin: const EdgeInsets.all(16),
+      borderRadius: 12,
+    );
   }
 }

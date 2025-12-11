@@ -7,9 +7,7 @@ import 'dart:convert';
 import '../../product/views/products_view.dart';
 import '../../scanner/views/scanner_view.dart';
 
-
 class HomeController extends GetxController {
-  // Remove selectedIndex - now handled by BottomNavbarController
   var location = 'Fetching location...'.obs;
   var isSearching = false.obs;
   var searchQuery = ''.obs;
@@ -46,6 +44,7 @@ class HomeController extends GetxController {
     super.onClose();
   }
 
+  // --- 1. LOAD DATA ---
   Future<void> loadRecentlyScanned() async {
     try {
       print('Loading recently scanned products...');
@@ -66,71 +65,57 @@ class HomeController extends GetxController {
     }
   }
 
+  // --- 2. SAVE DATA (FIXED) ---
   Future<void> saveRecentlyScanned() async {
     try {
       print('=== SAVING RECENTLY SCANNED ===');
-      print('Products to save: ${recentlyScanned.length}');
-
       final prefs = await SharedPreferences.getInstance();
-      final String encoded = jsonEncode(recentlyScanned);
 
-      print('Encoded data length: ${encoded.length} characters');
+      // Now safe because we only store Strings/Numbers/Booleans
+      final String encoded = jsonEncode(recentlyScanned);
 
       final bool success = await prefs.setString('recently_scanned', encoded);
 
       if (success) {
         print('✅ Products saved successfully');
-
-        final String? verification = prefs.getString('recently_scanned');
-        if (verification != null) {
-          print('✅ Verification successful - data exists in storage');
-        } else {
-          print('⚠️ Verification failed - data not found after save');
-        }
       } else {
         print('❌ Save operation returned false');
       }
-
-      print('=== SAVE COMPLETE ===');
     } catch (e, stackTrace) {
       print('❌ Error saving recently scanned: $e');
       print('Stack trace: $stackTrace');
     }
   }
 
+  // --- 3. ADD PRODUCT (FIXED: No Icons/Colors) ---
   void addScannedProduct(Map<String, dynamic> productData) {
-    print('HomeController: Adding scanned product');
-    print('Product name: ${productData['product_name']}');
-    print('Current list size: ${recentlyScanned.length}');
+    print('HomeController: Adding scanned product: ${productData['product_name']}');
 
+    // ⚠️ CRITICAL FIX: We do NOT store Icons or Colors directly.
+    // We store the status TEXT. The UI will generate the Icon/Color based on this text.
     final newProduct = {
       'title': productData['product_name'] ?? 'Unknown Product',
-      'subtitle': _getHalalStatus(productData),
+      'subtitle': _getHalalStatus(productData), // Storing status as TEXT
       'price': productData['quantity'] ?? 'N/A',
-      'icon': _getStatusIcon(productData),
-      'color': _getStatusColor(productData),
+      // 'icon': REMOVED - Causes Crash
+      // 'color': REMOVED - Causes Crash
       'barcode': productData['barcode'] ?? '',
       'image': productData['image_url'] ?? '',
       'timestamp': DateTime.now().toIso8601String(),
     };
 
-    print('Created product entry: ${newProduct['title']}');
-
     final existingIndex = recentlyScanned.indexWhere(
-            (p) => p['barcode'] == newProduct['barcode'] && newProduct['barcode'].isNotEmpty
+            (p) => p['barcode'] == newProduct['barcode'] && newProduct['barcode'].toString().isNotEmpty
     );
 
     if (existingIndex != -1) {
-      print('Product exists at index $existingIndex, updating...');
       recentlyScanned.removeAt(existingIndex);
     }
 
     recentlyScanned.insert(0, newProduct);
-    print('Product added. New list size: ${recentlyScanned.length}');
 
     if (recentlyScanned.length > 20) {
       recentlyScanned.removeRange(20, recentlyScanned.length);
-      print('Trimmed list to 20 items');
     }
 
     saveRecentlyScanned();
@@ -142,8 +127,6 @@ class HomeController extends GetxController {
       colorText: Colors.white,
       icon: const Icon(Icons.check_circle, color: Colors.white),
       snackPosition: SnackPosition.TOP,
-      margin: const EdgeInsets.all(16),
-      borderRadius: 12,
       duration: const Duration(seconds: 2),
     );
   }
@@ -165,29 +148,22 @@ class HomeController extends GetxController {
     }
   }
 
-  IconData _getStatusIcon(Map<String, dynamic> productData) {
-    final status = _getHalalStatus(productData);
+  // --- 4. UI HELPERS (Use these in your View) ---
+  // Call these methods in your UI passing the saved 'subtitle' string
 
-    if (status.contains('Certified')) {
-      return Icons.check_circle_rounded;
-    } else if (status.contains('Pending')) {
-      return Icons.pending_rounded;
-    } else {
-      return Icons.cancel_rounded;
-    }
+  IconData getStatusIcon(String status) {
+    if (status.contains('Certified')) return Icons.check_circle_rounded;
+    if (status.contains('Pending')) return Icons.pending_rounded;
+    return Icons.cancel_rounded;
   }
 
-  Color _getStatusColor(Map<String, dynamic> productData) {
-    final status = _getHalalStatus(productData);
-
-    if (status.contains('Certified')) {
-      return Colors.green;
-    } else if (status.contains('Pending')) {
-      return Colors.orange;
-    } else {
-      return Colors.red;
-    }
+  Color getStatusColor(String status) {
+    if (status.contains('Certified')) return Colors.green;
+    if (status.contains('Pending')) return Colors.orange;
+    return Colors.red;
   }
+
+  // --- 5. OTHER METHODS ---
 
   Future<void> clearRecentlyScanned() async {
     try {
@@ -221,8 +197,6 @@ class HomeController extends GetxController {
         backgroundColor: Colors.grey,
         colorText: Colors.white,
         snackPosition: SnackPosition.BOTTOM,
-        margin: const EdgeInsets.all(16),
-        borderRadius: 12,
         duration: const Duration(seconds: 2),
       );
     }
@@ -246,23 +220,12 @@ class HomeController extends GetxController {
 
   void scanAction() async {
     print('Scan action triggered');
-
     final result = await Get.to(() => const ScannerScreen());
 
-    print('Scan result: $result');
-
     if (result != null && result.toString().isNotEmpty) {
-      print("Scanned Barcode: $result");
-
       await Get.to(() => ProductDetailScreen(barcode: result.toString()));
-
-      print('Returned from product detail. Reloading list...');
       await loadRecentlyScanned();
-
       recentlyScanned.refresh();
-      print('List reloaded. Count: ${recentlyScanned.length}');
-    } else {
-      print('No barcode scanned or cancelled');
     }
   }
 
@@ -280,7 +243,6 @@ class HomeController extends GetxController {
       final title = product['title'].toString().toLowerCase();
       final subtitle = product['subtitle'].toString().toLowerCase();
       final query = searchQuery.value.toLowerCase();
-
       return title.contains(query) || subtitle.contains(query);
     }).toList();
   }
@@ -346,34 +308,11 @@ class HomeController extends GetxController {
 
       isLoadingLocation.value = false;
 
-      Get.snackbar(
-        "Location Updated",
-        "Current location: ${location.value}",
-        backgroundColor: Colors.green,
-        colorText: Colors.white,
-        icon: const Icon(Icons.location_on, color: Colors.white),
-        snackPosition: SnackPosition.BOTTOM,
-        margin: const EdgeInsets.all(16),
-        borderRadius: 12,
-        duration: const Duration(seconds: 2),
-      );
+      // Removed initial snackbar to avoid spamming on start
 
     } catch (e) {
       location.value = 'Unable to fetch location';
       isLoadingLocation.value = false;
-
-      Get.snackbar(
-        'Location Error',
-        'Failed to get your location. Please try again.',
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-        icon: const Icon(Icons.error_outline, color: Colors.white),
-        margin: const EdgeInsets.all(16),
-        borderRadius: 12,
-        duration: const Duration(seconds: 3),
-      );
-
       print('Location Error: $e');
     }
   }
@@ -405,9 +344,7 @@ class HomeController extends GetxController {
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.green,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
             child: const Text('Open Settings'),
           ),
@@ -443,9 +380,7 @@ class HomeController extends GetxController {
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.green,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
             child: const Text('Grant Permission'),
           ),
@@ -481,9 +416,7 @@ class HomeController extends GetxController {
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.green,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
             child: const Text('Open Settings'),
           ),
@@ -642,9 +575,7 @@ class HomeController extends GetxController {
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.green,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
             child: const Text('Set Location'),
           ),

@@ -4,7 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
-
+import 'package:halal_scanner/features/authentication/models/user_model.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 class ProfileController extends GetxController {
   final formKey = GlobalKey<FormState>();
 
@@ -112,13 +113,36 @@ class ProfileController extends GetxController {
 
     isLoading.value = true;
 
-    // Simulate save delay
-    await Future.delayed(const Duration(seconds: 1));
+    try {
+      // 1. Create the user object
+      final user = UserModel(
+        firstName: firstNameCtrl.text,
+        lastName: lastNameCtrl.text,
+        email: emailCtrl.text,
+        phone: contactCtrl.text,
+        country: countryCtrl.text,
+        city: selectedCity.value!,
+        imageBase64: base64Image.value.isEmpty ? null : base64Image.value,
+      );
 
-    isLoading.value = false;
+      // 2. Save to SharedPreferences
+      final prefs = await SharedPreferences.getInstance();
+      String userJson = jsonEncode(user.toJson());
+      await prefs.setString('user_profile', userJson);
 
-    showSnack("Success", "Profile saved successfully!");
-    Get.offAllNamed('/home');
+      // Optional: Set a flag that user is logged in
+      await prefs.setBool('is_logged_in', true);
+
+      isLoading.value = false;
+      showSnack("Success", "Profile saved successfully!");
+
+      // 3. Navigate to Home
+      Get.offAllNamed('/home');
+
+    } catch (e) {
+      isLoading.value = false;
+      showSnack("Error", "Failed to save profile: $e");
+    }
   }
 
   void showSnack(String title, String message) {

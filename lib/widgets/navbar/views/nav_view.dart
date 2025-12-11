@@ -6,15 +6,18 @@ import '../controller/nav_controller.dart';
 class BottomNavbarView extends StatelessWidget {
   final Function(int)? onTabChanged;
   final VoidCallback? onScanPressed;
+  final int currentIndex; // <--- 1. Added this variable
 
   const BottomNavbarView({
     super.key,
     this.onTabChanged,
     this.onScanPressed,
+    required this.currentIndex, // <--- 2. Added to constructor
   });
 
   @override
   Widget build(BuildContext context) {
+    // We keep the controller for the 'changeTab' method, but state comes from currentIndex
     final controller = Get.put(BottomNavbarController(), permanent: true);
     final screenWidth = MediaQuery.of(context).size.width;
     final screenHeight = MediaQuery.of(context).size.height;
@@ -28,7 +31,8 @@ class BottomNavbarView extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Obx(() => BottomAppBar(
+        // Removed Obx here because the parent (HomeScreen) handles the rebuild
+        BottomAppBar(
           color: Colors.white,
           shape: const CircularNotchedRectangle(),
           notchMargin: sh(8),
@@ -46,6 +50,7 @@ class BottomNavbarView extends StatelessWidget {
                   controller: controller,
                   sw: sw,
                   onTap: onTabChanged,
+                  currentIndex: currentIndex, // <--- Pass it down
                 ),
                 _buildNavItem(
                   svgPath: 'assets/icons/search.svg',
@@ -55,6 +60,7 @@ class BottomNavbarView extends StatelessWidget {
                   controller: controller,
                   sw: sw,
                   onTap: onTabChanged,
+                  currentIndex: currentIndex, // <--- Pass it down
                 ),
                 SizedBox(width: sw(80)), // Space for FAB
                 _buildNavItem(
@@ -65,6 +71,7 @@ class BottomNavbarView extends StatelessWidget {
                   controller: controller,
                   sw: sw,
                   onTap: onTabChanged,
+                  currentIndex: currentIndex, // <--- Pass it down
                 ),
                 _buildNavItem(
                   svgPath: 'assets/icons/profile.svg',
@@ -74,11 +81,12 @@ class BottomNavbarView extends StatelessWidget {
                   controller: controller,
                   sw: sw,
                   onTap: onTabChanged,
+                  currentIndex: currentIndex, // <--- Pass it down
                 ),
               ],
             ),
           ),
-        )),
+        ),
       ],
     );
   }
@@ -91,8 +99,10 @@ class BottomNavbarView extends StatelessWidget {
     required BottomNavbarController controller,
     required double Function(double) sw,
     Function(int)? onTap,
+    required int currentIndex, // <--- Receive it here
   }) {
-    final isSelected = controller.selectedIndex.value == index;
+    // 3. Logic Update: Use the passed index, not the controller's internal one
+    final isSelected = currentIndex == index;
     final color = isSelected ? Colors.green : Colors.grey.shade400;
 
     return Expanded(
@@ -111,7 +121,6 @@ class BottomNavbarView extends StatelessWidget {
               builder: (context, snapshot) {
                 if (snapshot.hasError) {
                   // Fallback to Material Icon if SVG fails
-                  print('SVG load error for $svgPath: ${snapshot.error}');
                   return Icon(
                     fallbackIcon,
                     size: sw(26),
