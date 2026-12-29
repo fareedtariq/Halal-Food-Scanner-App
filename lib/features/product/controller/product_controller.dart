@@ -1,73 +1,74 @@
 import 'package:get/get.dart';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
-import 'dart:convert';
 import 'package:openfoodfacts/openfoodfacts.dart'; // Required for Product model
 import '../../home/controller/history_controller.dart';
 import '../../home/controller/home_controller.dart';
+import '../../../services/product_lookup_service.dart';
 
 class ProductController extends GetxController {
+  final ProductLookupService _productLookupService = ProductLookupService();
   var productData = <String, dynamic>{}.obs;
   var isLoading = true.obs;
   var isFavorite = false.obs;
+  var lookupErrorMessage = ''.obs;
 
   // Variable to explain WHY a status was chosen (e.g. "Contains E120")
   var statusReason = "".obs;
 
   /// Fetch product details by barcode
-  Future<void> fetchProduct(String barcode) async {
+  Future<void> fetchProduct(
+    String barcode, {
+    Map<String, dynamic>? initialProduct,
+  }) async {
+    isLoading.value = true;
+    lookupErrorMessage.value = '';
+    productData.clear();
+    statusReason.value = '';
+
     try {
-      isLoading.value = true;
-      statusReason.value = ""; // Reset reason on new fetch
-
-      final response = await http.get(
-        Uri.parse("https://world.openfoodfacts.org/api/v2/product/$barcode.json"),
-        headers: {
-          "User-Agent": "HalalScanner/1.0 (fareedtariq119@gmail.com)",
-        },
-      );
-
-      if (response.statusCode == 200) {
-        final Map<String, dynamic> data = jsonDecode(response.body);
-        if (data['product'] != null) {
-          productData.value = data['product'];
-          productData['barcode'] = barcode;
-
-          print('✅ Product fetched successfully: ${productData['product_name']}');
-
-          // ======================================================
-          // 👇 SAFE SAVE TO HISTORY
-          // ======================================================
-          try {
-            final cleanProduct = Product(
-              barcode: barcode,
-              productName: data['product']['product_name'] ?? 'Unknown Product',
-              brands: data['product']['brands'] ?? '',
-              imageFrontSmallUrl: data['product']['image_front_small_url'] ?? '',
-              nutriscore: data['product']['nutriscore_grade'] ?? '',
-            );
-
-            Get.put(HistoryController()).addToHistory(cleanProduct);
-          } catch (e) {
-            print("⚠️ History Save Warning: $e");
-          }
-          // ======================================================
-
-          await _addToRecentlyScanned();
-
-        } else {
-          productData.value = {};
-          _showErrorSnackbar("Not Found", "Product not found in database");
-        }
+      if (initialProduct != null) {
+        await _setProduct(barcode, initialProduct);
       } else {
-        _showErrorSnackbar("Error", "Server returned ${response.statusCode}");
+        final result = await _productLookupService.lookup(barcode);
+        switch (result.outcome) {
+          case ProductLookupOutcome.found:
+          case ProductLookupOutcome.incomplete:
+            await _setProduct(barcode, result.product!);
+            break;
+          case ProductLookupOutcome.notFound:
+            break;
+          case ProductLookupOutcome.failure:
+            lookupErrorMessage.value =
+                result.errorMessage ?? 'Could not load product data.';
+            _showErrorSnackbar('Lookup unavailable', lookupErrorMessage.value);
+            break;
+        }
       }
-    } catch (e) {
-      _showErrorSnackbar("Connection Error", "Failed to connect: $e");
-      print('Fetch error: $e');
+    } catch (error) {
+      lookupErrorMessage.value = 'Could not load product data: $error';
+      _showErrorSnackbar('Lookup unavailable', lookupErrorMessage.value);
     } finally {
       isLoading.value = false;
     }
+  }
+
+  Future<void> _setProduct(String barcode, Map<String, dynamic> product) async {
+    productData.value = {...product, 'barcode': barcode};
+
+    try {
+      final cleanProduct = Product(
+        barcode: barcode,
+        productName: product['product_name'] ?? 'Unknown Product',
+        brands: product['brands'] ?? '',
+        imageFrontSmallUrl: product['image_front_small_url'] ?? '',
+        nutriscore: product['nutriscore_grade'] ?? '',
+      );
+      await Get.put(HistoryController()).addToHistory(cleanProduct);
+    } catch (error) {
+      print("⚠️ History Save Warning: $error");
+    }
+
+    await _addToRecentlyScanned();
   }
 
   /// Add product to recently scanned list in HomeController
@@ -195,12 +196,13 @@ class ProductController extends GetxController {
     final labels = productData['labels']?.toString().toLowerCase() ?? '';
     final ingText = ingredients.toLowerCase();
 
-    // 1. HALAL CERTIFIED
+    // Product labels are not independently verified as certification.
     if (labels.contains('halal') ||
         ingText.contains('halal') ||
         ingText.contains('halal gelatin')) {
-      statusReason.value = "Halal Certified";
-      return 'halal';
+      statusReason.value =
+          "Product data mentions halal, but certification is not independently verified";
+      return 'unknown';
     }
 
     // 2. HARAM
@@ -236,20 +238,22 @@ class ProductController extends GetxController {
       }
     }
 
-    // 4. VEGAN/VEGETARIAN
+    // Vegan or vegetarian labeling alone does not establish halal status.
     if (labels.contains('vegan') || labels.contains('vegetarian') || ingText.contains('vegan')) {
-      statusReason.value = "Vegan/Vegetarian product — No animal ingredients";
-      return 'halal';
+      statusReason.value =
+          "Vegan or vegetarian labeling alone does not confirm halal status";
+      return 'unknown';
     }
 
     // 5. DEFAULT
     if (ingText.isNotEmpty && ingText != 'not specified') {
-      statusReason.value = "No Haram or Doubtful ingredients detected";
-      return 'halal';
+      statusReason.value =
+          "Ingredients are listed, but this check cannot confirm halal status";
+      return 'unknown';
     }
 
     statusReason.value = "Ingredients missing or unclear";
-    return 'masbooh';
+    return 'unknown';
   }
 
   Color get halalStatusColor {

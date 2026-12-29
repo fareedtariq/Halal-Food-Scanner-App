@@ -1,16 +1,12 @@
 import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
-import 'dart:convert';
-import 'package:http/http.dart' as http;
-
-// --- 1. ADD THESE IMPORTS ---
-import 'package:openfoodfacts/openfoodfacts.dart'; // Needed for Product model
-import '../../home/controller/history_controller.dart';
 import '../../product/views/products_view.dart';
 import '../../product/views/product_add_view.dart';
+import '../../../services/product_lookup_service.dart';
 
 class ScannerController extends GetxController {
+  final ProductLookupService _productLookupService = ProductLookupService();
   MobileScannerController? scannerController;
 
   var isProcessing = false.obs;
@@ -76,76 +72,38 @@ class ScannerController extends GetxController {
     await fetchProductData(barcode);
   }
 
-  /// Fetch product data from backend
+  /// Fetch product data from Open Food Facts.
   Future<void> fetchProductData(String barcode) async {
     print('🌐 [ScannerController] Fetching product data for: $barcode');
 
-    const String baseUrl = "https://world.openfoodfacts.org/api/v2/product/";
-
     try {
-      print('📡 [ScannerController] API Request: $baseUrl$barcode.json');
+      final result = await _productLookupService.lookup(barcode);
 
-      final response = await http.get(
-        Uri.parse("$baseUrl$barcode.json"),
-        headers: {
-          "User-Agent": "HalalScanner/1.0 (your-email@example.com)",
-        },
-      );
-
-      print('📥 [ScannerController] Response: ${response.statusCode}');
-
-      // --- SCENARIO 1: Product Found ---
-      if (response.statusCode == 200) {
-        final Map<String, dynamic> data = jsonDecode(response.body);
-
-        if (data["product"] == null || data["status"] == 0) {
-          print('⚠️ [ScannerController] Product data is incomplete. Navigating to Add Screen.');
+      switch (result.outcome) {
+        case ProductLookupOutcome.found:
+        case ProductLookupOutcome.incomplete:
+          Get.to(
+            () => ProductDetailScreen(
+              barcode: barcode,
+              initialProduct: result.product,
+            ),
+          );
+          break;
+        case ProductLookupOutcome.notFound:
           Get.off(() => ProductAddView(barcode: barcode));
-        } else {
-          print('✅ [ScannerController] Product found: ${data["product"]["product_name"]}');
-
-          // --- 2. SAVE TO HISTORY HERE ---
-          try {
-            // Convert the raw JSON to the 'Product' object needed by HistoryController
-            final productForHistory = Product.fromJson(data['product']);
-
-            // Put the controller (in case it's not created yet) and add the item
-            Get.put(HistoryController()).addToHistory(productForHistory);
-            print("💾 [ScannerController] Saved to history successfully");
-          } catch (e) {
-            print("⚠️ [ScannerController] Failed to save history: $e");
-          }
-          // -------------------------------
-
-          Get.to(() => ProductDetailScreen(barcode: barcode));
-        }
+          break;
+        case ProductLookupOutcome.failure:
+          Get.snackbar(
+            'Lookup unavailable',
+            result.errorMessage ??
+                'Could not look up this product. Scan again to retry.',
+            backgroundColor: Colors.red,
+            colorText: Colors.white,
+            snackPosition: SnackPosition.BOTTOM,
+          );
+          restartScanner();
+          break;
       }
-
-      // --- SCENARIO 2: Product Not Found (404) ---
-      else if (response.statusCode == 404) {
-        print('❌ [ScannerController] Product not found (404). Navigating to Add Screen.');
-        Get.off(() => ProductAddView(barcode: barcode));
-      }
-
-      // --- SCENARIO 3: Actual Server Error ---
-      else {
-        print('❌ [ScannerController] Server Error: ${response.statusCode}');
-        Get.snackbar(
-          "Error",
-          "Server returned error ${response.statusCode}",
-          backgroundColor: Colors.red,
-          colorText: Colors.white,
-        );
-      }
-    } catch (e) {
-      print('❌ [ScannerController] API Error: $e');
-
-      Get.snackbar(
-        "Connection Error",
-        "Failed to connect to API",
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-      );
     } finally {
       isProcessing.value = false;
     }
