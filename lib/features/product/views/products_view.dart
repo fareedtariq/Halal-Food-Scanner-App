@@ -5,8 +5,13 @@ import '../controller/product_controller.dart';
 
 class ProductDetailScreen extends StatefulWidget {
   final String barcode;
+  final Map<String, dynamic>? initialProduct;
 
-  const ProductDetailScreen({super.key, required this.barcode});
+  const ProductDetailScreen({
+    super.key,
+    required this.barcode,
+    this.initialProduct,
+  });
 
   @override
   State<ProductDetailScreen> createState() => _ProductDetailScreenState();
@@ -18,9 +23,17 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   final RxInt _selectedTabIndex = 0.obs;
 
   @override
+  void initState() {
+    super.initState();
+    Get.put(ProductController()).fetchProduct(
+      widget.barcode,
+      initialProduct: widget.initialProduct,
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final ProductController controller = Get.put(ProductController());
-    controller.fetchProduct(widget.barcode);
+    final ProductController controller = Get.find<ProductController>();
 
     final Color bgGrey = const Color(0xFFF8F9FA);
     final Color darkText = const Color(0xFF2D3436);
@@ -157,6 +170,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
                   // Handle Not Found State
                   if (controller.productData.isEmpty) {
+                    if (controller.lookupErrorMessage.value.isNotEmpty) {
+                      return _buildLookupErrorState(controller);
+                    }
                     return _buildNotFoundState();
                   }
 
@@ -873,6 +889,36 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.grey.shade600)
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildLookupErrorState(ProductController controller) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.cloud_off_rounded, size: 64, color: Colors.grey.shade400),
+            const SizedBox(height: 16),
+            const Text(
+              'Unable to load product',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              controller.lookupErrorMessage.value,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.grey.shade600),
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: () => controller.fetchProduct(widget.barcode),
+              child: const Text('Try Again'),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -132,14 +132,9 @@ class HomeController extends GetxController {
   }
 
   String _getHalalStatus(Map<String, dynamic> productData) {
-    final labels = productData['labels']?.toString().toLowerCase() ?? '';
     final ingredients = productData['ingredients_text']?.toString().toLowerCase() ?? '';
 
-    if (labels.contains('halal')) {
-      return 'Certified Halal';
-    } else if (labels.contains('vegan') || labels.contains('vegetarian')) {
-      return 'Halal Certified';
-    } else if (ingredients.contains('pork') ||
+    if (ingredients.contains('pork') ||
         ingredients.contains('alcohol') ||
         ingredients.contains('gelatin')) {
       return 'Not Verified';
