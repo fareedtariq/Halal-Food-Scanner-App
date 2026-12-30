@@ -1,5 +1,5 @@
 import 'package:get/get.dart';
-import 'package:get_storage/get_storage.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:halal_scanner/services/permission_services.dart';
 import '../../../routes/app_routes.dart';
 
@@ -8,8 +8,6 @@ class SplashController extends GetxController {
   var titleOpacity = 0.0.obs;
   var subtitleOpacity = 0.0.obs;
   var titleOffset = 20.0.obs;
-
-  final box = GetStorage();
 
   @override
   void onInit() {
@@ -21,20 +19,17 @@ class SplashController extends GetxController {
     // 1. Splash animation
     await _startAnimation();
 
-    // 2. Permissions
-    await PermissionService.requestLocation();
-    await PermissionService.requestNotification();
-
-    // 3. Check if user is logged in
-    bool isLoggedIn = box.read("isLoggedIn") ?? false;
+    // 2. Navigate before requesting permissions so permission prompts or a
+    // location timeout cannot keep the app on the splash screen.
+    final isLoggedIn = FirebaseAuth.instance.currentUser != null;
 
     if (isLoggedIn) {
-      // User already logged in → go home
       Get.offAllNamed(AppRoutes.home);
     } else {
-      // First time user → go to onboarding
       Get.offAllNamed(AppRoutes.onboarding);
     }
+
+    await PermissionService.requestNotification();
   }
 
   Future<void> _startAnimation() async {
