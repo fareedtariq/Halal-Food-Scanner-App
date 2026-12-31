@@ -33,6 +33,20 @@ migrate_working_dir/
 /build/
 /coverage/
 
+# Local environment settings and Firebase Admin credentials
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+**/*service-account*.json
+**/*service_account*.json
+**/*service*account*.json
+**/serviceAccount*.json
+**/firebase-adminsdk-*.json
+backend/firebase-service-account.json
+
 # Symbolication related
 app.*.symbols
 
