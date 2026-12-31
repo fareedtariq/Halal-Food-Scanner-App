@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -50,14 +51,6 @@ class OtpController extends GetxController {
     resendToken = args['resendToken'] as int?;
     _request = AuthFlowController.requestFrom(args);
 
-    Get.snackbar(
-      'OTP Sent',
-      'A verification code was sent by SMS.',
-      snackPosition: SnackPosition.TOP,
-      backgroundColor: Colors.green.shade100,
-      colorText: Colors.green.shade900,
-      duration: const Duration(seconds: 3),
-    );
     startResendTimer();
   }
 
@@ -169,6 +162,7 @@ class OtpController extends GetxController {
     isLoading.value = true;
     _authenticationCompleted = false;
     try {
+      _logPhoneAuth('Firebase phone verification resend request started.');
       await _auth.verifyPhoneNumber(
         phoneNumber: phone,
         timeout: const Duration(seconds: 60),
@@ -184,6 +178,10 @@ class OtpController extends GetxController {
           }
         },
         verificationFailed: (error) {
+          _logPhoneAuth(
+            'Firebase phone verification resend failed: '
+            'code=${error.code}, message=${error.message ?? '(none)'}',
+          );
           isLoading.value = false;
           final message = error.code == 'too-many-requests'
               ? 'Too many attempts. Try again later.'
@@ -193,6 +191,10 @@ class OtpController extends GetxController {
           _showError(message);
         },
         codeSent: (newVerificationId, newResendToken) {
+          _logPhoneAuth(
+            'Firebase phone verification resend accepted: '
+            'codeSent callback received.',
+          );
           if (_authenticationCompleted) return;
           verificationId = newVerificationId;
           resendToken = newResendToken;
@@ -210,19 +212,36 @@ class OtpController extends GetxController {
             colorText: Colors.green.shade900,
           );
         },
-        codeAutoRetrievalTimeout: (_) {},
+        codeAutoRetrievalTimeout: (_) {
+          _logPhoneAuth(
+            'Firebase phone verification resend auto-retrieval timed out; '
+            'manual SMS entry remains available.',
+          );
+        },
       );
     } on FirebaseAuthException catch (error) {
+      _logPhoneAuth(
+        'Firebase phone verification resend request failed: '
+        'code=${error.code}, message=${error.message ?? '(none)'}',
+      );
       isLoading.value = false;
       _showError(
         error.code == 'network-request-failed'
             ? 'Check your internet connection and try again.'
             : 'Could not resend the verification code.',
       );
-    } catch (_) {
+    } catch (error) {
+      _logPhoneAuth(
+        'Firebase phone verification resend failed: '
+        'code=non-firebase, message=$error',
+      );
       isLoading.value = false;
       _showError('Could not resend the verification code.');
     }
+  }
+
+  void _logPhoneAuth(String message) {
+    if (kDebugMode) debugPrint(message);
   }
 
   void _showError(String message) {

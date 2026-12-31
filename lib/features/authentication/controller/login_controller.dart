@@ -1,4 +1,5 @@
 import 'package:get/get.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:intl_phone_number_input/intl_phone_number_input.dart';
@@ -67,6 +68,7 @@ class LoginController extends GetxController {
     final generation = ++_requestGeneration;
 
     try {
+      _logPhoneAuth('Firebase phone verification request started.');
       await _auth.verifyPhoneNumber(
         phoneNumber: fullPhone,
         timeout: const Duration(seconds: 60),
@@ -92,6 +94,10 @@ class LoginController extends GetxController {
           }
         },
         verificationFailed: (FirebaseAuthException e) {
+          _logPhoneAuth(
+            'Firebase phone verification failed: '
+            'code=${e.code}, message=${e.message ?? '(none)'}',
+          );
           if (generation != _requestGeneration) return;
           isLoading.value = false;
 
@@ -106,6 +112,9 @@ class LoginController extends GetxController {
           _showError(message);
         },
         codeSent: (String verificationId, int? resendToken) {
+          _logPhoneAuth(
+            'Firebase phone verification accepted: codeSent callback received.',
+          );
           if (generation != _requestGeneration ||
               _authCompleted ||
               _otpRouteOpened) {
@@ -114,8 +123,8 @@ class LoginController extends GetxController {
           _otpRouteOpened = true;
           isLoading.value = false;
           Get.snackbar(
-            "OTP Sent",
-            "Check your SMS messages.",
+            "Verification Requested",
+            "Check your SMS messages. If none arrives, wait and request a new code.",
             snackPosition: SnackPosition.TOP,
             backgroundColor: Colors.green.shade100,
             colorText: Colors.green.shade900,
@@ -132,9 +141,18 @@ class LoginController extends GetxController {
             },
           );
         },
-        codeAutoRetrievalTimeout: (_) {},
+        codeAutoRetrievalTimeout: (_) {
+          _logPhoneAuth(
+            'Firebase phone verification auto-retrieval timed out; '
+            'manual SMS entry remains available.',
+          );
+        },
       );
     } on FirebaseAuthException catch (error) {
+      _logPhoneAuth(
+        'Firebase phone verification request failed: '
+        'code=${error.code}, message=${error.message ?? '(none)'}',
+      );
       if (generation != _requestGeneration) return;
       isLoading.value = false;
       _showError(
@@ -142,11 +160,19 @@ class LoginController extends GetxController {
             ? 'Check your internet connection and try again.'
             : 'Could not send a verification code. Try again.',
       );
-    } catch (_) {
+    } catch (error) {
+      _logPhoneAuth(
+        'Firebase phone verification request failed: '
+        'code=non-firebase, message=$error',
+      );
       if (generation != _requestGeneration) return;
       isLoading.value = false;
       _showError('Could not send a verification code. Try again.');
     }
+  }
+
+  void _logPhoneAuth(String message) {
+    if (kDebugMode) debugPrint(message);
   }
 
   void _showError(String message) {

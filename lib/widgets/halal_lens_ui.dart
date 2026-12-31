@@ -14,7 +14,106 @@ class HalalLensColors {
   static const surface = Colors.white;
   static const textPrimary = Color(0xFF12201C);
   static const textSecondary = Color(0xFF51605B);
-  static const border = Color(0xFFE5E7EB);
+  static const border = Color(0xFFDCE3DE);
+}
+
+class HalalLensTextStyles {
+  HalalLensTextStyles._();
+
+  static const homeBrand = TextStyle(
+    fontFamily: 'Plus Jakarta Sans',
+    color: Colors.white,
+    fontSize: 17,
+    fontWeight: FontWeight.w800,
+    fontVariations: [FontVariation('wght', 800)],
+  );
+  static const homeHeadline = TextStyle(
+    fontFamily: 'Plus Jakarta Sans',
+    color: Colors.white,
+    fontSize: 34,
+    height: 40 / 34,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -0.8,
+    fontVariations: [FontVariation('wght', 800)],
+  );
+  static const homeSearch = TextStyle(
+    fontFamily: 'Plus Jakarta Sans',
+    color: HalalLensColors.neutral,
+    fontSize: 15,
+    fontWeight: FontWeight.w500,
+    fontVariations: [FontVariation('wght', 500)],
+  );
+  static const homeSection = TextStyle(
+    fontFamily: 'Plus Jakarta Sans',
+    color: HalalLensColors.textPrimary,
+    fontSize: 17,
+    fontWeight: FontWeight.w800,
+    fontVariations: [FontVariation('wght', 800)],
+  );
+  static const homeEmpty = TextStyle(
+    fontFamily: 'Plus Jakarta Sans',
+    color: HalalLensColors.textSecondary,
+    fontSize: 14,
+    height: 21 / 14,
+    fontWeight: FontWeight.w500,
+    fontVariations: [FontVariation('wght', 500)],
+  );
+  static const homeProductName = TextStyle(
+    fontFamily: 'Plus Jakarta Sans',
+    color: HalalLensColors.textPrimary,
+    fontSize: 14,
+    fontWeight: FontWeight.w800,
+    fontVariations: [FontVariation('wght', 800)],
+  );
+  static const homeProductTime = TextStyle(
+    fontFamily: 'Plus Jakarta Sans',
+    color: HalalLensColors.textSecondary,
+    fontSize: 12,
+    fontWeight: FontWeight.w500,
+    fontVariations: [FontVariation('wght', 500)],
+  );
+  static const homeStatus = TextStyle(
+    fontFamily: 'Plus Jakarta Sans',
+    fontSize: 11,
+    fontWeight: FontWeight.w600,
+    fontVariations: [FontVariation('wght', 600)],
+  );
+  static const homeTabActive = TextStyle(
+    fontFamily: 'Plus Jakarta Sans',
+    color: HalalLensColors.primary,
+    fontSize: 12,
+    fontWeight: FontWeight.w800,
+    fontVariations: [FontVariation('wght', 800)],
+  );
+  static const homeTabInactive = TextStyle(
+    fontFamily: 'Plus Jakarta Sans',
+    color: HalalLensColors.textSecondary,
+    fontSize: 12,
+    fontWeight: FontWeight.w600,
+    fontVariations: [FontVariation('wght', 600)],
+  );
+  static const homeScanAction = TextStyle(
+    fontFamily: 'Plus Jakarta Sans',
+    color: HalalLensColors.primary,
+    fontSize: 17,
+    fontWeight: FontWeight.w800,
+    fontVariations: [FontVariation('wght', 800)],
+  );
+  static const guestProfileTitle = TextStyle(
+    fontFamily: 'Plus Jakarta Sans',
+    color: HalalLensColors.textPrimary,
+    fontSize: 20,
+    fontWeight: FontWeight.w800,
+    fontVariations: [FontVariation('wght', 800)],
+  );
+  static const guestProfileBody = TextStyle(
+    fontFamily: 'Plus Jakarta Sans',
+    color: HalalLensColors.textSecondary,
+    fontSize: 14,
+    height: 1.5,
+    fontWeight: FontWeight.w500,
+    fontVariations: [FontVariation('wght', 500)],
+  );
 }
 
 class HalalLensTheme {
