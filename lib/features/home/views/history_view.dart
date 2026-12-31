@@ -16,6 +16,7 @@ class HistoryScreen extends StatefulWidget {
 class _HistoryScreenState extends State<HistoryScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _query = '';
+  String _statusFilter = 'all';
 
   @override
   void dispose() {
@@ -80,26 +81,27 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 18),
                 children: [
-                  _buildFilterChip('All', selected: true),
-                  _buildFilterChip('Halal'),
-                  _buildFilterChip('Haram'),
-                  _buildFilterChip('Mushbooh'),
-                  _buildFilterChip('Unknown'),
+                  _buildFilterChip('All', 'all'),
+                  _buildFilterChip('Labelled halal', 'labelled_halal'),
+                  _buildFilterChip('Haram', 'haram'),
+                  _buildFilterChip('Doubtful', 'doubtful'),
+                  _buildFilterChip('Not verified', 'not_verified'),
                 ],
               ),
             ),
-            const Padding(
-              padding: EdgeInsets.fromLTRB(18, 6, 18, 8),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'Verification status is not stored in scan history.',
-                  style: TextStyle(
-                    color: HalalLensColors.textSecondary,
-                    fontSize: 11,
-                  ),
-                ),
-              ),
+            Obx(
+              () => controller.syncError.value.isEmpty
+                  ? const SizedBox.shrink()
+                  : Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
+                      child: Text(
+                        'Showing saved scans; account sync is unavailable: ${controller.syncError.value}',
+                        style: const TextStyle(
+                          color: HalalLensColors.warning,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
             ),
             Expanded(
               child: Obx(() {
@@ -111,10 +113,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 for (final entry in controller.groupedHistory.entries) {
                   final matchingItems = entry.value.where((item) {
                     final query = _query.toLowerCase();
-                    return query.isEmpty ||
+                    final matchesQuery =
+                        query.isEmpty ||
                         item.productName.toLowerCase().contains(query) ||
                         item.brand.toLowerCase().contains(query) ||
                         item.barcode.toLowerCase().contains(query);
+                    return matchesQuery &&
+                        (_statusFilter == 'all' ||
+                            item.classification == _statusFilter);
                   }).toList();
                   if (matchingItems.isNotEmpty) {
                     filteredGroups[entry.key] = matchingItems;
@@ -172,21 +178,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
     );
   }
 
-  Widget _buildFilterChip(String label, {bool selected = false}) {
+  Widget _buildFilterChip(String label, String value) {
+    final selected = _statusFilter == value;
     return Padding(
       padding: const EdgeInsets.only(right: 8),
       child: FilterChip(
         label: Text(label),
         selected: selected,
-        onSelected: selected
-            ? null
-            : (_) => ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text(
-                    'Verification status is not saved with scan history yet.',
-                  ),
-                ),
-              ),
+        onSelected: (_) => setState(() => _statusFilter = value),
         backgroundColor: Colors.white,
         selectedColor: const Color(0xFFE5F3E9),
         checkmarkColor: HalalLensColors.primary,
@@ -207,14 +206,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
   Widget _buildHistoryCard(HistoryItem item) {
     final scanDate = DateFormat('MMM d, h:mm a').format(item.scanDate);
     final supportingText = item.nutriScore.isEmpty
-        ? '$scanDate · Verification status not saved'
-        : '$scanDate · Nutri-Score ${item.nutriScore.toUpperCase()} · Status not saved';
+        ? scanDate
+        : '$scanDate · Nutri-Score ${item.nutriScore.toUpperCase()}';
     return ProductCard(
       name: item.productName,
       brand: item.brand,
       imageUrl: item.imageUrl,
-      status: 'unknown',
-      statusLabel: 'Not recorded',
+      status: item.classification,
       nutritionGrade: item.nutriScore,
       supportingText: supportingText,
       onTap: item.barcode.isEmpty

@@ -3,17 +3,87 @@ import 'package:flutter/material.dart';
 class HalalLensColors {
   HalalLensColors._();
 
-  static const primary = Color(0xFF2E8B57);
-  static const darkGreen = Color(0xFF1B5E3B);
-  static const success = Color(0xFF28A745);
-  static const warning = Color(0xFFF59E0B);
-  static const error = Color(0xFFEF4444);
-  static const neutral = Color(0xFF6B7280);
-  static const background = Color(0xFFF8FAF9);
+  static const primary = Color(0xFF08302A);
+  static const darkGreen = Color(0xFF0D413A);
+  static const gold = Color(0xFFF2B84B);
+  static const success = Color(0xFF26714D);
+  static const warning = Color(0xFFB77C17);
+  static const error = Color(0xFFB83B34);
+  static const neutral = Color(0xFF51605B);
+  static const background = Color(0xFFF4F6F3);
   static const surface = Colors.white;
-  static const textPrimary = Color(0xFF1F2937);
-  static const textSecondary = Color(0xFF6B7280);
+  static const textPrimary = Color(0xFF12201C);
+  static const textSecondary = Color(0xFF51605B);
   static const border = Color(0xFFE5E7EB);
+}
+
+class HalalLensTheme {
+  HalalLensTheme._();
+
+  static ThemeData get light => ThemeData(
+    useMaterial3: true,
+    fontFamily: 'Plus Jakarta Sans',
+    scaffoldBackgroundColor: HalalLensColors.background,
+    colorScheme:
+        ColorScheme.fromSeed(
+          seedColor: HalalLensColors.primary,
+          surface: HalalLensColors.surface,
+        ).copyWith(
+          primary: HalalLensColors.primary,
+          secondary: HalalLensColors.gold,
+          error: HalalLensColors.error,
+        ),
+    textTheme: const TextTheme(
+      headlineLarge: TextStyle(
+        color: HalalLensColors.textPrimary,
+        fontSize: 24,
+        fontWeight: FontWeight.w700,
+      ),
+      titleLarge: TextStyle(
+        color: HalalLensColors.textPrimary,
+        fontSize: 18,
+        fontWeight: FontWeight.w600,
+      ),
+      titleMedium: TextStyle(
+        color: HalalLensColors.textPrimary,
+        fontSize: 16,
+        fontWeight: FontWeight.w600,
+      ),
+      bodyMedium: TextStyle(color: HalalLensColors.textPrimary, fontSize: 14),
+      bodySmall: TextStyle(color: HalalLensColors.textSecondary, fontSize: 12),
+    ),
+    appBarTheme: const AppBarTheme(
+      backgroundColor: HalalLensColors.background,
+      foregroundColor: HalalLensColors.textPrimary,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      titleTextStyle: TextStyle(
+        color: HalalLensColors.textPrimary,
+        fontSize: 20,
+        fontWeight: FontWeight.w700,
+      ),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: HalalLensColors.surface,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: HalalLensColors.border),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: HalalLensColors.border),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(
+          color: HalalLensColors.primary,
+          width: 1.5,
+        ),
+      ),
+    ),
+  );
 }
 
 class SectionHeader extends StatelessWidget {
@@ -201,7 +271,7 @@ class _ProductImagePlaceholder extends StatelessWidget {
     return const Center(
       child: Icon(
         Icons.inventory_2_outlined,
-        color: Color(0xFF9CA3AF),
+        color: HalalLensColors.neutral,
         size: 28,
       ),
     );
@@ -259,11 +329,13 @@ class HalalStatusBadge extends StatelessWidget {
 
   _StatusPresentation _statusPresentation(String value) {
     final normalized = value.trim().toLowerCase();
-    if (normalized == 'halal') {
+    if (normalized == 'labelled_halal' ||
+        normalized == 'labelled halal' ||
+        normalized == 'labeled halal') {
       return const _StatusPresentation(
-        label: 'Halal',
+        label: 'Labelled halal',
         color: HalalLensColors.success,
-        icon: Icons.verified_rounded,
+        icon: Icons.sell_outlined,
       );
     }
     if (normalized == 'haram') {
@@ -273,15 +345,17 @@ class HalalStatusBadge extends StatelessWidget {
         icon: Icons.cancel_rounded,
       );
     }
-    if (normalized == 'masbooh' || normalized == 'mushbooh') {
+    if (normalized == 'doubtful' ||
+        normalized == 'masbooh' ||
+        normalized == 'mushbooh') {
       return const _StatusPresentation(
-        label: 'Mushbooh',
+        label: 'Doubtful',
         color: HalalLensColors.warning,
         icon: Icons.help_outline_rounded,
       );
     }
     return const _StatusPresentation(
-      label: 'Unknown',
+      label: 'Not verified',
       color: HalalLensColors.neutral,
       icon: Icons.info_outline_rounded,
     );
@@ -323,7 +397,7 @@ class VerificationStatusCard extends StatelessWidget {
         border: Border.all(color: HalalLensColors.border),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x081F2937),
+            color: Color(0x0812201C),
             blurRadius: 16,
             offset: Offset(0, 5),
           ),
@@ -334,8 +408,10 @@ class VerificationStatusCard extends StatelessWidget {
         children: [
           HalalStatusBadge(
             status: status,
-            label: status.trim().toLowerCase() == 'unknown'
-                ? 'Unknown / Not verified'
+            label:
+                status.trim().toLowerCase() == 'unknown' ||
+                    status.trim().toLowerCase() == 'not_verified'
+                ? 'Not verified'
                 : null,
           ),
           const SizedBox(height: 12),
@@ -551,7 +627,7 @@ class EmptyStateWidget extends StatelessWidget {
                 width: 88,
                 height: 88,
                 decoration: const BoxDecoration(
-                  color: Color(0xFFE9F4ED),
+                  color: Color(0xFFFFF3D5),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(icon, size: 42, color: HalalLensColors.primary),
@@ -762,14 +838,14 @@ class ScannerHeroCard extends StatelessWidget {
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [HalalLensColors.primary, HalalLensColors.darkGreen],
+          colors: [HalalLensColors.primary, Color(0xFF0D413A)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(26),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x332E8B57),
+            color: Color(0x3308302A),
             blurRadius: 22,
             offset: Offset(0, 10),
           ),
@@ -826,8 +902,8 @@ class ScannerHeroCard extends StatelessWidget {
                 child: FilledButton.icon(
                   onPressed: onScan,
                   style: FilledButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: HalalLensColors.darkGreen,
+                    backgroundColor: HalalLensColors.gold,
+                    foregroundColor: HalalLensColors.primary,
                     padding: const EdgeInsets.symmetric(horizontal: 18),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(15),

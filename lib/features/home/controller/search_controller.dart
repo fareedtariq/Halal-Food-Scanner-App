@@ -1,22 +1,21 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:openfoodfacts/openfoodfacts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../../../services/open_food_facts_search_service.dart';
 
 class SearchController extends GetxController {
-  // --- State ---
-  var productList = <Product>[].obs;
+  SearchController({OpenFoodFactsSearchService? searchService})
+    : _searchService = searchService ?? OpenFoodFactsSearchService();
+
+  final OpenFoodFactsSearchService _searchService;
+  var productList = <OpenFoodFactsProduct>[].obs;
   var isLoading = false.obs;
   var isLoadingMore = false.obs;
   var searchQuery = ''.obs;
+  var errorMessage = ''.obs;
 
-  // --- New: Suggestions & History State ---
   var history = <String>[].obs;
-  var suggestions = <String>[].obs;
   var isSearchActive = false.obs;
-  var isSuggestionsLoading = false.obs;
-
-  // FIX 1: Add this variable to track text input for the "X" button
   var currentSearchText = ''.obs;
 
   // --- Pagination ---
@@ -28,12 +27,10 @@ class SearchController extends GetxController {
   final TextEditingController textCtrl = TextEditingController();
   late ScrollController scrollController;
   final FocusNode searchFocusNode = FocusNode();
-  Timer? _debounce;
 
   @override
   void onInit() {
     super.onInit();
-    OpenFoodAPIConfiguration.userAgent = UserAgent(name: 'HalalScans');
     scrollController = ScrollController();
     scrollController.addListener(_onScroll);
 
@@ -41,7 +38,7 @@ class SearchController extends GetxController {
       isSearchActive.value = searchFocusNode.hasFocus;
     });
 
-    fetchInitialProducts();
+    _loadSearchHistory();
   }
 
   @override
@@ -49,12 +46,26 @@ class SearchController extends GetxController {
     scrollController.dispose();
     textCtrl.dispose();
     searchFocusNode.dispose();
-    _debounce?.cancel();
     super.onClose();
   }
 
+  Future<void> _loadSearchHistory() async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      history.assignAll(preferences.getStringList('recent_searches') ?? []);
+    } catch (_) {
+      Get.snackbar(
+        'Search history unavailable',
+        'Recent searches could not be loaded from this device.',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+    }
+  }
+
   void _onScroll() {
-    if (scrollController.hasClients && scrollController.position.pixels >= scrollController.position.maxScrollExtent - 400) {
+    if (scrollController.hasClients &&
+        scrollController.position.pixels >=
+            scrollController.position.maxScrollExtent - 400) {
       if (!isLoading.value && !isLoadingMore.value && _hasMoreData) {
         _loadNextPage();
       }
@@ -62,91 +73,60 @@ class SearchController extends GetxController {
   }
 
   void onSearchChanged(String val) {
-    // FIX 1: Update the observable immediately so the UI (X button) updates
     currentSearchText.value = val;
-
-    if (_debounce?.isActive ?? false) _debounce!.cancel();
-    _debounce = Timer(const Duration(milliseconds: 500), () {
-      if (val.trim().isNotEmpty) {
-        fetchSuggestions(val);
-      } else {
-        suggestions.clear();
-      }
-    });
   }
 
-  Future<void> fetchSuggestions(String query) async {
-    isSuggestionsLoading.value = true;
-    try {
-      // Using SearchProducts with limit 5 for suggestions (safer than TagType)
-      ProductSearchQueryConfiguration configuration = ProductSearchQueryConfiguration(
-        parametersList: [
-          SearchTerms(terms: [query]),
-          const PageSize(size: 5),
-          const SortBy(option: SortOption.POPULARITY),
-        ],
-        language: OpenFoodFactsLanguage.ENGLISH,
-        fields: [ProductField.NAME, ProductField.BRANDS],
-        version: ProductQueryVersion.v3,
-      );
-
-      SearchResult result = await OpenFoodAPIClient.searchProducts(null, configuration);
-
-      if (result.products != null) {
-        suggestions.assignAll(result.products!.map((p) {
-          String name = p.productName ?? '';
-          String brand = p.brands ?? '';
-          if (name.isNotEmpty && brand.isNotEmpty) return "$name ($brand)";
-          return name.isNotEmpty ? name : brand;
-        }).where((s) => s.isNotEmpty).toSet().toList());
-      }
-    } catch (e) {
-      print("Error fetching suggestions: $e");
-    } finally {
-      isSuggestionsLoading.value = false;
-    }
-  }
-
-  void searchAction(String query) {
-    if (query.trim().isEmpty) return;
+  Future<void> searchAction(String query) async {
+    final normalizedQuery = query.trim();
+    if (normalizedQuery.isEmpty) return;
     searchFocusNode.unfocus();
     isSearchActive.value = false;
 
     // Update text states
-    currentSearchText.value = query;
-    textCtrl.text = query;
+    currentSearchText.value = normalizedQuery;
+    textCtrl.text = normalizedQuery;
 
-    if (!history.contains(query)) {
-      history.insert(0, query);
+    if (!history.contains(normalizedQuery)) {
+      history.insert(0, normalizedQuery);
       if (history.length > 10) history.removeLast();
     } else {
-      history.remove(query);
-      history.insert(0, query);
+      history.remove(normalizedQuery);
+      history.insert(0, normalizedQuery);
     }
+    await _saveSearchHistory();
 
     _currentPage = 1;
     _hasMoreData = true;
-    searchQuery.value = query;
+    errorMessage.value = '';
+    searchQuery.value = normalizedQuery;
     productList.clear();
-    _fetchProducts(query, isLoadMore: false);
+    await _fetchProducts(normalizedQuery, isLoadMore: false);
   }
 
   void removeFromHistory(String item) {
     history.remove(item);
+    _saveSearchHistory();
+  }
+
+  Future<void> _saveSearchHistory() async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setStringList(
+        'recent_searches',
+        List<String>.from(history),
+      );
+    } catch (_) {
+      Get.snackbar(
+        'Search history unavailable',
+        'Recent searches could not be updated on this device.',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+    }
   }
 
   void _loadNextPage() {
     _currentPage++;
     _fetchProducts(searchQuery.value, isLoadMore: true);
-  }
-
-  Future<void> fetchInitialProducts() async {
-    searchQuery.value = '';
-    currentSearchText.value = ''; // Reset
-    _currentPage = 1;
-    _hasMoreData = true;
-    productList.clear();
-    _fetchProducts('', isLoadMore: false);
   }
 
   Future<void> _fetchProducts(String query, {required bool isLoadMore}) async {
@@ -155,37 +135,33 @@ class SearchController extends GetxController {
     } else {
       isLoading.value = true;
     }
+    if (query.trim().isEmpty) {
+      isLoading.value = false;
+      isLoadingMore.value = false;
+      return;
+    }
 
     try {
-      ProductSearchQueryConfiguration configuration = ProductSearchQueryConfiguration(
-        parametersList: [
-          if (query.isNotEmpty) SearchTerms(terms: [query]),
-          PageSize(size: _pageSize),
-          PageNumber(page: _currentPage),
-          const SortBy(option: SortOption.POPULARITY),
-        ],
-        language: OpenFoodFactsLanguage.ENGLISH,
-        fields: [
-          ProductField.NAME, ProductField.BRANDS, ProductField.QUANTITY,
-          ProductField.IMAGE_FRONT_SMALL_URL, ProductField.IMAGE_FRONT_URL,
-          ProductField.NUTRISCORE, ProductField.NOVA_GROUP, ProductField.BARCODE,
-        ],
-        version: ProductQueryVersion.v3,
+      final products = await _searchService.search(
+        query: query,
+        page: _currentPage,
+        pageSize: _pageSize,
       );
-
-      SearchResult result = await OpenFoodAPIClient.searchProducts(null, configuration);
-
-      if (result.products != null && result.products!.isNotEmpty) {
+      if (products.isNotEmpty) {
+        errorMessage.value = '';
         if (isLoadMore) {
-          productList.addAll(result.products!);
+          productList.addAll(products);
         } else {
-          productList.assignAll(result.products!);
+          productList.assignAll(products);
         }
+        _hasMoreData = products.length == _pageSize;
       } else {
         _hasMoreData = false;
+        if (!isLoadMore) productList.clear();
       }
-    } catch (e) {
-      print("Search Error: $e");
+    } on OpenFoodFactsSearchException catch (error) {
+      if (isLoadMore && _currentPage > 1) _currentPage--;
+      errorMessage.value = error.message;
     } finally {
       isLoading.value = false;
       isLoadingMore.value = false;

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:halal_scanner/features/onboarding/controller/onboarding_controller.dart';
+import '../../../widgets/halal_lens_ui.dart';
 
 class OnboardingView extends StatelessWidget {
   const OnboardingView({super.key});
@@ -20,7 +21,7 @@ class OnboardingView extends StatelessWidget {
     double sh(double h) => h * screenHeight / baseHeight;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FA),
+      backgroundColor: HalalLensColors.background,
       body: Obx(
         () => Column(
           children: [
@@ -49,7 +50,8 @@ class OnboardingView extends StatelessWidget {
                     sh,
                     imagePath: "assets/onboard3.svg",
                     title: "Make Informed Choices",
-                    subtitle: "Ingredient insights for everyday decisions",
+                    subtitle:
+                        "Product labels and ingredient data are informative, not definitive verification.",
                     isLast: true,
                   ),
                 ],
@@ -71,7 +73,7 @@ class OnboardingView extends StatelessWidget {
                   height: sw(8),
                   decoration: BoxDecoration(
                     color: controller.currentPage.value == index
-                        ? const Color(0xFF2E8B57)
+                        ? HalalLensColors.gold
                         : Colors.grey[400],
                     borderRadius: BorderRadius.circular(sw(4)),
                   ),
@@ -88,8 +90,8 @@ class OnboardingView extends StatelessWidget {
                     child: Text(
                       "Skip",
                       style: TextStyle(
-                        fontFamily: "Poppins",
-                        color: const Color(0xFF2E8B57),
+                        fontFamily: "Plus Jakarta Sans",
+                        color: HalalLensColors.primary,
                         fontSize: sw(15),
                       ),
                     ),
@@ -97,14 +99,14 @@ class OnboardingView extends StatelessWidget {
                   ElevatedButton(
                     onPressed: controller.nextPage,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF2E8B57),
+                      backgroundColor: HalalLensColors.primary,
                       foregroundColor: Colors.white,
                     ),
                     child: Text(
                       controller.currentPage.value == 2
                           ? "Get Started"
                           : "Next",
-                      style: const TextStyle(fontFamily: "Poppins"),
+                      style: const TextStyle(fontFamily: "Plus Jakarta Sans"),
                     ),
                   ),
                 ],
@@ -138,10 +140,10 @@ class OnboardingView extends StatelessWidget {
             title,
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontFamily: "Poppins",
+              fontFamily: "Plus Jakarta Sans",
               fontWeight: FontWeight.bold,
               fontSize: sw(28),
-              color: const Color(0xFF212121),
+              color: HalalLensColors.textPrimary,
             ),
           ),
           SizedBox(height: sh(16)),
@@ -149,9 +151,9 @@ class OnboardingView extends StatelessWidget {
             subtitle,
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontFamily: "Montserrat",
+              fontFamily: "Plus Jakarta Sans",
               fontSize: sw(16),
-              color: const Color(0xFF212121).withOpacity(0.7),
+              color: HalalLensColors.textSecondary,
             ),
           ),
         ],

@@ -49,7 +49,7 @@ class HomeScreen extends StatelessWidget {
         }
       },
       child: Scaffold(
-        backgroundColor: const Color(0xFFF8F9FA),
+        backgroundColor: HalalLensColors.background,
 
         // --- AppBar (Only used for Home) ---
         appBar: PreferredSize(

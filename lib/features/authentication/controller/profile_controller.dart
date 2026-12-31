@@ -8,6 +8,8 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:halal_scanner/features/authentication/models/user_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'auth_flow_controller.dart';
+import '../../../services/backend_api_service.dart';
+
 class ProfileController extends GetxController {
   final formKey = GlobalKey<FormState>();
 
@@ -46,7 +48,6 @@ class ProfileController extends GetxController {
     }
   }
 
-
   Future<bool> requestPermissions(ImageSource source) async {
     if (Platform.isAndroid) {
       if (source == ImageSource.camera) {
@@ -56,7 +57,8 @@ class ProfileController extends GetxController {
           return false;
         }
       } else if (source == ImageSource.gallery) {
-        if (await Permission.photos.isRestricted || await Permission.photos.isDenied) {
+        if (await Permission.photos.isRestricted ||
+            await Permission.photos.isDenied) {
           final status = await Permission.photos.request();
           if (!status.isGranted) {
             showSnack("Permission Denied", "Gallery permission required");
@@ -115,8 +117,8 @@ class ProfileController extends GetxController {
       return;
     }
 
-    if (!formKey.currentState!.validate() || selectedCity.value == null) {
-      showSnack("Error", "Please fill all required fields");
+    if (!formKey.currentState!.validate()) {
+      showSnack("Required field", "Enter your name to continue");
       return;
     }
 
@@ -124,13 +126,22 @@ class ProfileController extends GetxController {
 
     try {
       // 1. Create the user object
+      final name = firstNameCtrl.text.trim();
+      final city = cityCtrl.text.trim();
+      final savedProfile = await Get.find<BackendApiService>().saveProfile(
+        name: name,
+        city: city,
+      );
       final user = UserModel(
-        firstName: firstNameCtrl.text,
-        lastName: lastNameCtrl.text,
-        email: emailCtrl.text,
-        phone: contactCtrl.text,
-        country: countryCtrl.text,
-        city: selectedCity.value!,
+        firstName: savedProfile['name']?.toString() ?? name,
+        lastName: '',
+        email: FirebaseAuth.instance.currentUser?.email ?? '',
+        phone:
+            savedProfile['phone']?.toString() ??
+            FirebaseAuth.instance.currentUser?.phoneNumber ??
+            contactCtrl.text,
+        country: '',
+        city: savedProfile['city']?.toString() ?? city,
         imageBase64: base64Image.value.isEmpty ? null : base64Image.value,
       );
 
@@ -142,8 +153,9 @@ class ProfileController extends GetxController {
       isLoading.value = false;
       showSnack("Success", "Profile saved successfully!");
 
-      final arguments =
-          _profileArguments is Map ? _profileArguments as Map : const {};
+      final arguments = _profileArguments is Map
+          ? _profileArguments as Map
+          : const {};
       final authStackDepth = arguments['authStackDepth'] is int
           ? arguments['authStackDepth'] as int
           : 1;
@@ -152,7 +164,9 @@ class ProfileController extends GetxController {
         authStackDepth: authStackDepth,
         completingProfile: true,
       );
-
+    } on BackendApiException catch (error) {
+      isLoading.value = false;
+      showSnack("Profile not saved", error.message);
     } catch (e) {
       isLoading.value = false;
       showSnack("Error", "Failed to save profile: $e");

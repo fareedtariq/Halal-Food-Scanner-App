@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:halal_scanner/widgets/halal_lens_ui.dart';
 
 void main() {
-  testWidgets('status badges distinguish known and unknown classifications', (
+  testWidgets('status badges show cautious supported classifications', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -11,20 +11,21 @@ void main() {
         home: Scaffold(
           body: Column(
             children: [
-              HalalStatusBadge(status: 'halal'),
+              HalalStatusBadge(status: 'labelled_halal'),
               HalalStatusBadge(status: 'haram'),
-              HalalStatusBadge(status: 'mushbooh'),
-              HalalStatusBadge(status: 'unknown'),
+              HalalStatusBadge(status: 'doubtful'),
+              HalalStatusBadge(status: 'not_verified'),
             ],
           ),
         ),
       ),
     );
 
-    expect(find.text('Halal'), findsOneWidget);
+    expect(find.text('Labelled halal'), findsOneWidget);
     expect(find.text('Haram'), findsOneWidget);
-    expect(find.text('Mushbooh'), findsOneWidget);
-    expect(find.text('Unknown'), findsOneWidget);
+    expect(find.text('Doubtful'), findsOneWidget);
+    expect(find.text('Not verified'), findsOneWidget);
+    expect(find.text('Halal'), findsNothing);
   });
 
   testWidgets('unknown verification explains the source and uncertainty', (
@@ -34,7 +35,7 @@ void main() {
       const MaterialApp(
         home: Scaffold(
           body: VerificationStatusCard(
-            status: 'unknown',
+            status: 'not_verified',
             detail:
                 'There is not enough product information to determine a halal status.',
           ),
@@ -42,7 +43,7 @@ void main() {
       ),
     );
 
-    expect(find.text('Unknown / Not verified'), findsOneWidget);
+    expect(find.text('Not verified'), findsOneWidget);
     expect(
       find.text(
         'There is not enough product information to determine a halal status.',

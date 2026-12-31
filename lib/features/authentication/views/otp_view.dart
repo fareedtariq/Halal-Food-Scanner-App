@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import '../controller/otp_controller.dart';
+import '../../../widgets/halal_lens_ui.dart';
 
 class OtpView extends StatelessWidget {
   const OtpView({super.key});
@@ -20,22 +21,25 @@ class OtpView extends StatelessWidget {
     double sh(double h) => h * screenHeight / baseHeight;
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: HalalLensColors.background,
       appBar: AppBar(
         title: Text(
           "Verify OTP",
           style: TextStyle(
-            fontFamily: "Poppins",
+            fontFamily: "Plus Jakarta Sans",
             fontWeight: FontWeight.bold,
             fontSize: sw(20),
-            color: Colors.white,
+            color: HalalLensColors.textPrimary,
           ),
         ),
         centerTitle: true,
-        backgroundColor: const Color(0xFF2E8B57),
+        backgroundColor: HalalLensColors.background,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          icon: const Icon(
+            Icons.arrow_back,
+            color: HalalLensColors.textPrimary,
+          ),
           onPressed: () => Get.back(),
         ),
       ),
@@ -53,13 +57,13 @@ class OtpView extends StatelessWidget {
                     width: sw(100),
                     height: sw(100),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF2E8B57).withOpacity(0.1),
+                      color: HalalLensColors.gold.withOpacity(0.18),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
                       Icons.message,
                       size: sw(50),
-                      color: const Color(0xFF2E8B57),
+                      color: HalalLensColors.primary,
                     ),
                   ),
                   SizedBox(height: sh(32)),
@@ -68,10 +72,10 @@ class OtpView extends StatelessWidget {
                   Text(
                     "Verification Code",
                     style: TextStyle(
-                      fontFamily: "Poppins",
+                      fontFamily: "Plus Jakarta Sans",
                       fontWeight: FontWeight.bold,
                       fontSize: sw(28),
-                      color: const Color(0xFF2E8B57),
+                      color: HalalLensColors.primary,
                     ),
                   ),
                   SizedBox(height: sh(12)),
@@ -81,9 +85,9 @@ class OtpView extends StatelessWidget {
                     "We've sent a code to",
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontFamily: "Montserrat",
+                      fontFamily: "Plus Jakarta Sans",
                       fontSize: sw(15),
-                      color: const Color(0xFF757575),
+                      color: HalalLensColors.textSecondary,
                     ),
                   ),
                   SizedBox(height: sh(8)),
@@ -93,10 +97,10 @@ class OtpView extends StatelessWidget {
                     controller.phone,
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontFamily: "Poppins",
+                      fontFamily: "Plus Jakarta Sans",
                       fontSize: sw(16),
                       fontWeight: FontWeight.bold,
-                      color: const Color(0xFF212121),
+                      color: HalalLensColors.textPrimary,
                     ),
                   ),
                   SizedBox(height: sh(8)),
@@ -108,15 +112,15 @@ class OtpView extends StatelessWidget {
                       vertical: sh(8),
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF2E8B57).withOpacity(0.1),
+                      color: HalalLensColors.primary.withOpacity(0.08),
                       borderRadius: BorderRadius.circular(sw(20)),
                     ),
                     child: Text(
                       "via SMS",
                       style: TextStyle(
-                        fontFamily: "Montserrat",
+                        fontFamily: "Plus Jakarta Sans",
                         fontSize: sw(12),
-                        color: const Color(0xFF2E8B57),
+                        color: HalalLensColors.primary,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -151,25 +155,25 @@ class OtpView extends StatelessWidget {
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(sw(12)),
                                 borderSide: const BorderSide(
-                                  color: Color(0xFFE0E0E0),
+                                  color: HalalLensColors.border,
                                   width: 1.5,
                                 ),
                               ),
                               focusedBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(sw(12)),
                                 borderSide: const BorderSide(
-                                  color: Color(0xFF2E8B57),
+                                  color: HalalLensColors.gold,
                                   width: 2,
                                 ),
                               ),
                               filled: true,
-                              fillColor: const Color(0xFFF5F5F5),
+                              fillColor: HalalLensColors.surface,
                             ),
                             style: TextStyle(
-                              fontFamily: "Poppins",
+                              fontFamily: "Plus Jakarta Sans",
                               fontSize: sw(20),
                               fontWeight: FontWeight.bold,
-                              color: const Color(0xFF212121),
+                              color: HalalLensColors.textPrimary,
                             ),
                             onChanged: (value) =>
                                 controller.onOtpChanged(value, index),
@@ -184,7 +188,7 @@ class OtpView extends StatelessWidget {
                   // Verify Button
                   controller.isLoading.value
                       ? const CircularProgressIndicator(
-                          color: Color(0xFF2E8B57),
+                          color: HalalLensColors.primary,
                           strokeWidth: 3,
                         )
                       : SizedBox(
@@ -193,7 +197,7 @@ class OtpView extends StatelessWidget {
                           child: ElevatedButton(
                             onPressed: controller.verifyOTP,
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF2E8B57),
+                              backgroundColor: HalalLensColors.primary,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(sw(16)),
                               ),
@@ -201,7 +205,7 @@ class OtpView extends StatelessWidget {
                             child: Text(
                               "Verify & Continue",
                               style: TextStyle(
-                                fontFamily: "Poppins",
+                                fontFamily: "Plus Jakarta Sans",
                                 fontWeight: FontWeight.bold,
                                 fontSize: sw(18),
                                 color: Colors.white,
@@ -221,8 +225,8 @@ class OtpView extends StatelessWidget {
                           "Didn't receive the code? ",
                           style: TextStyle(
                             fontSize: sw(14),
-                            fontFamily: "Montserrat",
-                            color: const Color(0xFF757575),
+                            fontFamily: "Plus Jakarta Sans",
+                            color: HalalLensColors.textSecondary,
                           ),
                         ),
                         GestureDetector(
@@ -235,11 +239,11 @@ class OtpView extends StatelessWidget {
                                 : "Resend in ${controller.resendTimer.value}s",
                             style: TextStyle(
                               fontSize: sw(14),
-                              fontFamily: "Montserrat",
+                              fontFamily: "Plus Jakarta Sans",
                               fontWeight: FontWeight.bold,
                               color: controller.canResend.value
-                                  ? const Color(0xFF2E8B57)
-                                  : const Color(0xFF9E9E9E),
+                                  ? HalalLensColors.primary
+                                  : HalalLensColors.textSecondary,
                               decoration: controller.canResend.value
                                   ? TextDecoration.underline
                                   : TextDecoration.none,

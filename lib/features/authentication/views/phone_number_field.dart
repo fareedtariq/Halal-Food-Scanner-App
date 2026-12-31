@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl_phone_number_input/intl_phone_number_input.dart';
+import '../../../widgets/halal_lens_ui.dart';
 
 class PhoneNumberField extends StatelessWidget {
   const PhoneNumberField({
@@ -38,16 +39,16 @@ class PhoneNumberField extends StatelessWidget {
         autoValidateMode: AutovalidateMode.disabled,
         autofillHints: const [AutofillHints.telephoneNumber],
         selectorTextStyle: TextStyle(
-          fontFamily: 'Poppins',
+          fontFamily: 'Plus Jakarta Sans',
           fontSize: scaleWidth(16),
           fontWeight: FontWeight.w600,
-          color: const Color(0xFF212121),
+          color: HalalLensColors.textPrimary,
         ),
         textStyle: TextStyle(
-          fontFamily: 'Poppins',
+          fontFamily: 'Plus Jakarta Sans',
           fontSize: scaleWidth(17),
           fontWeight: FontWeight.w500,
-          color: const Color(0xFF212121),
+          color: HalalLensColors.textPrimary,
         ),
         hintText: 'Enter phone number',
         inputBorder: InputBorder.none,
@@ -56,8 +57,8 @@ class PhoneNumberField extends StatelessWidget {
           floatingLabelBehavior: FloatingLabelBehavior.always,
           hintText: 'Enter phone number',
           hintStyle: TextStyle(
-            fontFamily: 'Montserrat',
-            color: const Color(0xFFBDBDBD),
+            fontFamily: 'Plus Jakarta Sans',
+            color: HalalLensColors.textSecondary,
             fontSize: scaleWidth(15),
           ),
           border: InputBorder.none,

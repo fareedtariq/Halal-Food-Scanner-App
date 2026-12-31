@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../controller/login_controller.dart';
 import 'phone_number_field.dart';
+import '../../../widgets/halal_lens_ui.dart';
 
 class LoginView extends StatelessWidget {
   const LoginView({super.key});
@@ -20,19 +21,19 @@ class LoginView extends StatelessWidget {
     double sh(double h) => h * screenHeight / baseHeight;
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: HalalLensColors.background,
       appBar: AppBar(
         title: Text(
           "HalalScans",
           style: TextStyle(
-            fontFamily: "Poppins",
+            fontFamily: "Plus Jakarta Sans",
             fontWeight: FontWeight.bold,
             fontSize: sw(20),
-            color: Colors.white,
+            color: HalalLensColors.textPrimary,
           ),
         ),
         centerTitle: true,
-        backgroundColor: const Color(0xFF2E8B57),
+        backgroundColor: HalalLensColors.background,
         elevation: 0,
       ),
       body: SafeArea(
@@ -49,7 +50,7 @@ class LoginView extends StatelessWidget {
                     width: sw(100),
                     height: sw(100),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF2E8B57).withOpacity(0.1),
+                      color: HalalLensColors.gold.withOpacity(0.18),
                       shape: BoxShape.circle,
                     ),
                     child: Image.asset(
@@ -64,10 +65,10 @@ class LoginView extends StatelessWidget {
                   Text(
                     "Sign in to continue",
                     style: TextStyle(
-                      fontFamily: "Poppins",
+                      fontFamily: "Plus Jakarta Sans",
                       fontWeight: FontWeight.bold,
-                      fontSize: sw(36),
-                      color: const Color(0xFF2E8B57),
+                      fontSize: sw(24),
+                      color: HalalLensColors.primary,
                     ),
                   ),
                   SizedBox(height: sh(12)),
@@ -77,9 +78,9 @@ class LoginView extends StatelessWidget {
                     "Verify your phone number to get started",
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontFamily: "Montserrat",
+                      fontFamily: "Plus Jakarta Sans",
                       fontSize: sw(15),
-                      color: const Color(0xFF757575),
+                      color: HalalLensColors.textSecondary,
                       height: 1.5,
                     ),
                   ),
@@ -90,9 +91,9 @@ class LoginView extends StatelessWidget {
                     "We'll send you a verification code",
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontFamily: "Montserrat",
+                      fontFamily: "Plus Jakarta Sans",
                       fontSize: sw(13),
-                      color: const Color(0xFF9E9E9E),
+                      color: HalalLensColors.textSecondary,
                     ),
                   ),
                   SizedBox(height: sh(48)),
@@ -100,15 +101,15 @@ class LoginView extends StatelessWidget {
                   // Phone Number Field with Country Code
                   Container(
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF5F5F5),
+                      color: HalalLensColors.surface,
                       border: Border.all(
-                        color: const Color(0xFFE0E0E0),
+                        color: HalalLensColors.border,
                         width: 1.5,
                       ),
                       borderRadius: BorderRadius.circular(sw(16)),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFF2E8B57).withOpacity(0.08),
+                          color: HalalLensColors.primary.withOpacity(0.08),
                           blurRadius: 10,
                           offset: const Offset(0, 4),
                         ),
@@ -129,14 +130,17 @@ class LoginView extends StatelessWidget {
                     height: sh(56),
                     decoration: BoxDecoration(
                       gradient: const LinearGradient(
-                        colors: [Color(0xFF2E8B57), Color(0xFF26734A)],
+                        colors: [
+                          HalalLensColors.primary,
+                          HalalLensColors.darkGreen,
+                        ],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       ),
                       borderRadius: BorderRadius.circular(sw(16)),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFF2E8B57).withOpacity(0.3),
+                          color: HalalLensColors.primary.withOpacity(0.2),
                           blurRadius: 12,
                           offset: const Offset(0, 6),
                         ),
@@ -179,7 +183,7 @@ class LoginView extends StatelessWidget {
                                 ? "Sending OTP..."
                                 : "Send OTP",
                             style: TextStyle(
-                              fontFamily: "Poppins",
+                              fontFamily: "Plus Jakarta Sans",
                               fontWeight: FontWeight.bold,
                               fontSize: sw(16),
                               color: Colors.white,

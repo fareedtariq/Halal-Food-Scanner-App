@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:openfoodfacts/openfoodfacts.dart';
 import '../../product/views/products_view.dart';
 import '../controller/search_controller.dart' as c;
 import '../../../widgets/halal_lens_ui.dart';
+import '../../../services/open_food_facts_search_service.dart';
 
 class SearchScreen extends StatelessWidget {
   const SearchScreen({super.key});
@@ -126,12 +126,32 @@ class SearchScreen extends StatelessWidget {
                   return const LoadingWidget(label: 'Finding products…');
                 }
 
+                if (controller.productList.isEmpty &&
+                    controller.errorMessage.value.isNotEmpty) {
+                  return EmptyStateWidget(
+                    icon: Icons.wifi_off_rounded,
+                    title: 'Search unavailable',
+                    description: controller.errorMessage.value,
+                    actionLabel: controller.searchQuery.value.isEmpty
+                        ? null
+                        : 'Retry search',
+                    onAction: controller.searchQuery.value.isEmpty
+                        ? null
+                        : () => controller.searchAction(
+                            controller.searchQuery.value,
+                          ),
+                  );
+                }
+
                 if (controller.productList.isEmpty) {
-                  return const EmptyStateWidget(
+                  return EmptyStateWidget(
                     icon: Icons.search_off_rounded,
-                    title: 'No products found',
-                    description:
-                        'Try a different product name or brand to broaden your search.',
+                    title: controller.searchQuery.value.isEmpty
+                        ? 'Search Open Food Facts'
+                        : 'No products found',
+                    description: controller.searchQuery.value.isEmpty
+                        ? 'Enter a product or brand name and press Search to find matching products.'
+                        : 'Try a different product name or brand.',
                   );
                 }
 
@@ -186,30 +206,30 @@ class SearchScreen extends StatelessWidget {
     );
   }
 
-  // --- NEW: Suggestion / History Widget ---
+  // --- Local search history; network searches happen only after submission. ---
   Widget _buildSuggestionsOrHistory(
     c.SearchController controller,
     double Function(double) sw,
   ) {
     bool isTyping = controller.textCtrl.text.isNotEmpty;
 
-    if (isTyping && controller.isSuggestionsLoading.value) {
-      return const LoadingWidget(label: 'Finding suggestions…');
+    if (isTyping) {
+      return EmptyStateWidget(
+        icon: Icons.search_rounded,
+        title: 'Ready to search',
+        description:
+            'Press Search on the keyboard to look up all matching products.',
+        actionLabel: 'Search now',
+        onAction: () => controller.searchAction(controller.textCtrl.text),
+      );
     }
 
-    List<String> dataList = isTyping
-        ? controller.suggestions
-        : controller.history;
-    String headerTitle = isTyping ? "Suggestions" : "Recent searches";
-    IconData itemIcon = isTyping ? Icons.search : Icons.history;
-
+    final dataList = controller.history;
     if (dataList.isEmpty) {
-      return EmptyStateWidget(
-        icon: isTyping ? Icons.search_off_rounded : Icons.history_rounded,
-        title: isTyping ? 'No suggestions yet' : 'No recent searches',
-        description: isTyping
-            ? 'Try another product or brand name.'
-            : 'Your recent searches will appear here.',
+      return const EmptyStateWidget(
+        icon: Icons.history_rounded,
+        title: 'No recent searches',
+        description: 'Search history from this device will appear here.',
       );
     }
 
@@ -221,7 +241,7 @@ class SearchScreen extends StatelessWidget {
           Padding(
             padding: EdgeInsets.fromLTRB(sw(20), sw(16), sw(20), sw(8)),
             child: Text(
-              headerTitle,
+              'Recent searches',
               style: const TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
@@ -242,7 +262,7 @@ class SearchScreen extends StatelessWidget {
                   child: ListTile(
                     contentPadding: const EdgeInsets.symmetric(horizontal: 14),
                     leading: Icon(
-                      itemIcon,
+                      Icons.history,
                       color: HalalLensColors.primary,
                       size: 20,
                     ),
@@ -254,21 +274,15 @@ class SearchScreen extends StatelessWidget {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    trailing: !isTyping
-                        ? IconButton(
-                            tooltip: 'Remove search',
-                            icon: const Icon(
-                              Icons.close_rounded,
-                              size: 18,
-                              color: HalalLensColors.neutral,
-                            ),
-                            onPressed: () => controller.removeFromHistory(item),
-                          )
-                        : const Icon(
-                            Icons.north_west_rounded,
-                            size: 16,
-                            color: HalalLensColors.neutral,
-                          ),
+                    trailing: IconButton(
+                      tooltip: 'Remove search',
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        size: 18,
+                        color: HalalLensColors.neutral,
+                      ),
+                      onPressed: () => controller.removeFromHistory(item),
+                    ),
                     onTap: () {
                       controller.textCtrl.text = item;
                       controller.searchAction(item);
@@ -283,15 +297,15 @@ class SearchScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildProductCard(Product product) {
-    final barcode = product.barcode?.toString() ?? '';
+  Widget _buildProductCard(OpenFoodFactsProduct product) {
+    final barcode = product.barcode;
     return ProductCard(
-      name: product.productName ?? 'Unknown product',
-      brand: product.brands ?? '',
-      imageUrl: product.imageFrontSmallUrl ?? product.imageFrontUrl ?? '',
+      name: product.name.isEmpty ? 'Unknown product' : product.name,
+      brand: product.brand,
+      imageUrl: product.imageUrl,
       status: 'unknown',
       statusLabel: 'Tap to review',
-      nutritionGrade: product.nutriscore,
+      nutritionGrade: product.nutriScore,
       supportingText: 'Product details from Open Food Facts',
       onTap: barcode.isEmpty
           ? null

@@ -4,6 +4,8 @@ import '../../../routes/app_routes.dart';
 import '../../product/controller/product_add_controller.dart';
 import '../../product/controller/product_controller.dart';
 import 'auth_flow_policy.dart';
+import '../../home/controller/history_controller.dart';
+import '../../../services/backend_api_service.dart';
 
 class AuthFlowController {
   static void requireAuthentication(AuthFlowRequest request) {
@@ -19,6 +21,7 @@ class AuthFlowController {
     required AuthFlowRequest? request,
     required int authStackDepth,
   }) async {
+    await _syncGuestHistory();
     if (AuthFlowPolicy.shouldCreateProfile(
       credential.additionalUserInfo?.isNewUser,
     )) {
@@ -53,7 +56,8 @@ class AuthFlowController {
     switch (request?.action) {
       case ProtectedAction.favorite:
         if (Get.isRegistered<ProductController>()) {
-          Get.find<ProductController>().toggleFavoriteAfterAuthentication();
+          await Get.find<ProductController>()
+              .toggleFavoriteAfterAuthentication();
         }
         break;
       case ProtectedAction.productSubmission:
@@ -64,8 +68,35 @@ class AuthFlowController {
       case ProtectedAction.account:
         Get.toNamed(AppRoutes.account);
         break;
+      case ProtectedAction.feedback:
+        final payload = request?.payload;
+        if (payload != null && Get.isRegistered<ProductController>()) {
+          await Get.find<ProductController>().submitFeedback(
+            payload['message']?.toString() ?? '',
+          );
+        }
+        break;
       case null:
         break;
+    }
+  }
+
+  static Future<void> _syncGuestHistory() async {
+    if (!Get.isRegistered<HistoryController>()) return;
+    try {
+      await Get.find<HistoryController>().uploadGuestHistory();
+    } on BackendApiException catch (error) {
+      Get.snackbar(
+        'History sync unavailable',
+        error.message,
+        snackPosition: SnackPosition.BOTTOM,
+      );
+    } on FormatException {
+      Get.snackbar(
+        'History sync unavailable',
+        'Saved scan history could not be read for upload.',
+        snackPosition: SnackPosition.BOTTOM,
+      );
     }
   }
 }

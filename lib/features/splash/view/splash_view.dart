@@ -21,8 +21,8 @@ class SplashView extends StatelessWidget {
     double sh(double h) => h * screenHeight / baseHeight;
 
     return Obx(
-          () => Scaffold(
-        backgroundColor: const Color(0xFF2E8B57), // Primary Halal Green
+      () => Scaffold(
+        backgroundColor: const Color(0xFF08302A),
         body: Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -34,10 +34,7 @@ class SplashView extends StatelessWidget {
                 child: SizedBox(
                   height: sh(130),
                   width: sw(130),
-                  child: Image.asset(
-                    "assets/logo.jpg",
-                    fit: BoxFit.contain,
-                  ),
+                  child: Image.asset("assets/logo.jpg", fit: BoxFit.contain),
                 ),
               ),
               SizedBox(height: sh(20)),
@@ -51,7 +48,7 @@ class SplashView extends StatelessWidget {
                   child: Text(
                     "HalalScans",
                     style: TextStyle(
-                      fontFamily: "Poppins",
+                      fontFamily: "Plus Jakarta Sans",
                       fontWeight: FontWeight.bold,
                       fontSize: sw(32),
                       color: Colors.white,
@@ -68,7 +65,7 @@ class SplashView extends StatelessWidget {
                 child: Text(
                   "Scan Smart. Eat Halal.",
                   style: TextStyle(
-                    fontFamily: "Montserrat",
+                    fontFamily: "Plus Jakarta Sans",
                     fontSize: sw(16),
                     color: Colors.white.withOpacity(0.85),
                   ),

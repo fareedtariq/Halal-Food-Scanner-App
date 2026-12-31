@@ -24,6 +24,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   // We track the selected tab manually because TabBarView
   // conflicts with DraggableScrollableSheet's scroll physics.
   final RxInt _selectedTabIndex = 0.obs;
+  final TextEditingController _feedbackController = TextEditingController();
 
   @override
   void initState() {
@@ -31,6 +32,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     Get.put(
       ProductController(),
     ).fetchProduct(widget.barcode, initialProduct: widget.initialProduct);
+  }
+
+  @override
+  void dispose() {
+    _feedbackController.dispose();
+    super.dispose();
   }
 
   @override
@@ -78,7 +85,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     // --- KEY CHANGE HERE ---
                     fit: BoxFit
                         .contain, // Ensures the whole image fits on screen
-
                     // -----------------------
                     alignment: Alignment.center, // Centers the image
                     loadingBuilder: (context, child, loadingProgress) {
@@ -89,7 +95,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                               ? loadingProgress.cumulativeBytesLoaded /
                                     loadingProgress.expectedTotalBytes!
                               : null,
-                          color: const Color(0xFF2ECC71),
+                          color: HalalLensColors.success,
                         ),
                       );
                     },
@@ -182,7 +188,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           const CircularProgressIndicator(
-                            color: Color(0xFF2ECC71),
+                            color: HalalLensColors.success,
                           ),
                           const SizedBox(height: 20),
                           Text(
@@ -913,12 +919,13 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  "Reporting is not connected yet. No report will be submitted from this screen.",
+                  "Tell us what looks incorrect. Reports are sent for review.",
                   textAlign: TextAlign.center,
                   style: TextStyle(color: Colors.grey.shade500),
                 ),
                 const SizedBox(height: 24),
                 TextField(
+                  controller: _feedbackController,
                   maxLines: 4,
                   decoration: InputDecoration(
                     hintText: "Type your feedback here...",
@@ -937,14 +944,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   width: double.infinity,
                   height: 54,
                   child: ElevatedButton(
-                    onPressed: () {
-                      Get.snackbar(
-                        "Report not submitted",
-                        "Feedback reporting is not available in this version.",
-                        backgroundColor: HalalLensColors.textPrimary,
-                        colorText: Colors.white,
-                        margin: const EdgeInsets.all(16),
+                    onPressed: () async {
+                      final submitted = await controller.submitFeedback(
+                        _feedbackController.text,
                       );
+                      if (submitted) _feedbackController.clear();
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: HalalLensColors.primary,

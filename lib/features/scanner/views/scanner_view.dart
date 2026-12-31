@@ -98,18 +98,24 @@ class _ScannerScreenState extends State<ScannerScreen> {
                             gradient: LinearGradient(
                               colors: isSuccess
                                   ? [
-                                      Colors.green.shade400,
-                                      Colors.green.shade600,
+                                      HalalLensColors.success,
+                                      HalalLensColors.primary,
                                     ]
-                                  : [Colors.red.shade400, Colors.red.shade600],
+                                  : [
+                                      HalalLensColors.error,
+                                      HalalLensColors.error,
+                                    ],
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
                             ),
                             shape: BoxShape.circle,
                             boxShadow: [
                               BoxShadow(
-                                color: (isSuccess ? Colors.green : Colors.red)
-                                    .withOpacity(0.4),
+                                color:
+                                    (isSuccess
+                                            ? HalalLensColors.success
+                                            : HalalLensColors.error)
+                                        .withOpacity(0.4),
                                 blurRadius: 20,
                                 offset: const Offset(0, 8),
                               ),
@@ -133,8 +139,8 @@ class _ScannerScreenState extends State<ScannerScreen> {
                       fontSize: 22,
                       fontWeight: FontWeight.bold,
                       color: isSuccess
-                          ? Colors.green.shade700
-                          : Colors.red.shade700,
+                          ? HalalLensColors.darkGreen
+                          : HalalLensColors.error,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -160,7 +166,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                           controller.restartScanner();
                         },
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.red.shade600,
+                          backgroundColor: HalalLensColors.error,
                           padding: const EdgeInsets.symmetric(vertical: 14),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
@@ -192,7 +198,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                       height: 40,
                       child: CircularProgressIndicator(
                         strokeWidth: 3,
-                        color: Colors.green.shade600,
+                        color: HalalLensColors.success,
                       ),
                     ),
                   ],
@@ -317,7 +323,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                     ? Icons.flash_on_rounded
                     : Icons.flash_off_rounded,
                 color: controller.isTorchOn.value
-                    ? Colors.yellow.shade300
+                    ? HalalLensColors.gold
                     : Colors.white,
                 size: 23,
               ),
@@ -439,11 +445,11 @@ class _ScannerScreenState extends State<ScannerScreen> {
                 Container(
                   padding: const EdgeInsets.all(24),
                   decoration: BoxDecoration(
-                    color: Colors.green.shade600.withOpacity(0.2),
+                    color: HalalLensColors.primary.withOpacity(0.2),
                     shape: BoxShape.circle,
                   ),
                   child: CircularProgressIndicator(
-                    color: Colors.green.shade400,
+                    color: HalalLensColors.gold,
                     strokeWidth: 3,
                   ),
                 ),
@@ -563,7 +569,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                       borderRadius: BorderRadius.circular(20),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.green.shade600.withOpacity(0.4),
+                          color: HalalLensColors.gold.withOpacity(0.4),
                           blurRadius: 40,
                           spreadRadius: 5,
                         ),
@@ -576,7 +582,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(20),
                             border: Border.all(
-                              color: Colors.green.shade400.withOpacity(0.6),
+                              color: HalalLensColors.gold.withOpacity(0.8),
                               width: 2,
                             ),
                           ),
@@ -621,7 +627,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                                 painter: _CornerPainter(
                                   isTop: isTop,
                                   isLeft: isLeft,
-                                  color: Colors.green.shade300,
+                                  color: HalalLensColors.gold,
                                 ),
                               ),
                             ),
@@ -643,16 +649,22 @@ class _ScannerScreenState extends State<ScannerScreen> {
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         colors: _isScanProcessed || _isNavigating
-                            ? [Colors.blue.shade600, Colors.blue.shade700]
-                            : [Colors.green.shade600, Colors.green.shade700],
+                            ? [
+                                HalalLensColors.primary,
+                                HalalLensColors.darkGreen,
+                              ]
+                            : [
+                                HalalLensColors.primary,
+                                HalalLensColors.darkGreen,
+                              ],
                       ),
                       borderRadius: BorderRadius.circular(25),
                       boxShadow: [
                         BoxShadow(
                           color:
                               (_isScanProcessed || _isNavigating
-                                      ? Colors.blue
-                                      : Colors.green)
+                                      ? HalalLensColors.primary
+                                      : HalalLensColors.gold)
                                   .withOpacity(0.4),
                           blurRadius: 15,
                           offset: const Offset(0, 5),
@@ -712,7 +724,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                     color: Colors.black.withOpacity(0.7),
                     borderRadius: BorderRadius.circular(15),
                     border: Border.all(
-                      color: Colors.green.shade400.withOpacity(0.3),
+                      color: HalalLensColors.gold.withOpacity(0.3),
                       width: 1,
                     ),
                   ),
@@ -721,7 +733,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                     children: [
                       Icon(
                         Icons.center_focus_strong,
-                        color: Colors.green.shade300,
+                        color: HalalLensColors.gold,
                         size: 20,
                       ),
                       const SizedBox(width: 10),
@@ -759,7 +771,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                   ),
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
-                    color: Colors.green.shade400.withOpacity(0.2),
+                    color: HalalLensColors.gold.withOpacity(0.2),
                     width: 1,
                   ),
                   boxShadow: [
@@ -777,12 +789,12 @@ class _ScannerScreenState extends State<ScannerScreen> {
                         Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: Colors.green.shade700.withOpacity(0.2),
+                            color: HalalLensColors.primary.withOpacity(0.2),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Icon(
                             Icons.lightbulb_outline,
-                            color: Colors.green.shade400,
+                            color: HalalLensColors.gold,
                             size: 20,
                           ),
                         ),
@@ -830,7 +842,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                 borderRadius: BorderRadius.circular(30),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.green.shade600.withOpacity(0.4),
+                    color: HalalLensColors.primary.withOpacity(0.4),
                     blurRadius: 15,
                     offset: const Offset(0, 8),
                   ),
@@ -847,7 +859,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                   });
                   // Removed Snackbar: No feedback required on manual reset
                 },
-                backgroundColor: Colors.green.shade600,
+                backgroundColor: HalalLensColors.primary,
                 elevation: 0,
                 icon: const Icon(Icons.refresh, color: Colors.white, size: 22),
                 label: const Text(
@@ -867,7 +879,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
   Widget _buildTipRow(IconData icon, String text) {
     return Row(
       children: [
-        Icon(icon, color: Colors.green.shade300, size: 18),
+        Icon(icon, color: HalalLensColors.gold, size: 18),
         const SizedBox(width: 12),
         Flexible(
           child: Text(
@@ -933,15 +945,15 @@ class _AnimatedScanLineState extends State<_AnimatedScanLine>
               gradient: LinearGradient(
                 colors: [
                   Colors.transparent,
-                  Colors.green.shade300.withOpacity(0.8),
-                  Colors.green.shade400,
-                  Colors.green.shade300.withOpacity(0.8),
+                  HalalLensColors.gold.withOpacity(0.8),
+                  HalalLensColors.gold,
+                  HalalLensColors.gold.withOpacity(0.8),
                   Colors.transparent,
                 ],
               ),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.green.shade400,
+                  color: HalalLensColors.gold,
                   blurRadius: 15,
                   spreadRadius: 3,
                 ),

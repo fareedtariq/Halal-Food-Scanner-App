@@ -73,14 +73,6 @@ class AccountScreen extends StatelessWidget {
                 _buildSectionTitle('Account information', sw),
                 _buildModernInfoGroup([
                   _buildInfoRow(
-                    Icons.email_outlined,
-                    'Email address',
-                    userData.email,
-                    sw,
-                    sh,
-                  ),
-                  _buildDivider(),
-                  _buildInfoRow(
                     Icons.phone_outlined,
                     'Phone number',
                     userData.phone,
@@ -90,10 +82,10 @@ class AccountScreen extends StatelessWidget {
                   _buildDivider(),
                   _buildInfoRow(
                     Icons.location_on_outlined,
-                    'Location',
-                    [userData.city, userData.country]
-                        .where((value) => value.toString().trim().isNotEmpty)
-                        .join(', '),
+                    'City',
+                    userData.city.trim().isEmpty
+                        ? 'Not provided'
+                        : userData.city,
                     sw,
                     sh,
                   ),
@@ -168,7 +160,10 @@ class AccountScreen extends StatelessWidget {
           SizedBox(height: sh(16)),
 
           Text(
-            "${userData.firstName} ${userData.lastName}",
+            [
+              userData.firstName,
+              userData.lastName,
+            ].where((name) => name.trim().isNotEmpty).join(' '),
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: sw(22),
@@ -282,7 +277,7 @@ class AccountScreen extends StatelessWidget {
               color: const Color(0xFFF5F7FA),
               borderRadius: BorderRadius.circular(sw(14)),
             ),
-            child: Icon(icon, color: const Color(0xFF2E8B57), size: sw(22)),
+            child: Icon(icon, color: HalalLensColors.primary, size: sw(22)),
           ),
           SizedBox(width: sw(16)),
           Expanded(
@@ -293,7 +288,7 @@ class AccountScreen extends StatelessWidget {
                   label,
                   style: TextStyle(
                     fontSize: sw(12),
-                    color: Colors.grey[500],
+                    color: HalalLensColors.textSecondary,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -302,7 +297,7 @@ class AccountScreen extends StatelessWidget {
                   value,
                   style: TextStyle(
                     fontSize: sw(16),
-                    color: const Color(0xFF1A1A1A),
+                    color: HalalLensColors.textPrimary,
                     fontWeight: FontWeight.w600,
                   ),
                   overflow: TextOverflow.ellipsis,

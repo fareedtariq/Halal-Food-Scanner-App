@@ -1,12 +1,14 @@
-enum ProtectedAction { favorite, productSubmission, account }
+enum ProtectedAction { favorite, productSubmission, account, feedback }
 
 class AuthFlowRequest {
-  const AuthFlowRequest({required this.action});
+  const AuthFlowRequest({required this.action, this.payload});
 
   final ProtectedAction action;
+  final Map<String, dynamic>? payload;
 
   Map<String, dynamic> toArguments({String? phone}) => {
     'authAction': action.name,
+    if (payload != null) 'authPayload': payload,
     if (phone != null) 'phone': phone,
   };
 
@@ -14,7 +16,13 @@ class AuthFlowRequest {
     if (arguments is! Map) return null;
     final actionName = arguments['authAction'];
     for (final action in ProtectedAction.values) {
-      if (action.name == actionName) return AuthFlowRequest(action: action);
+      if (action.name == actionName) {
+        final payload = arguments['authPayload'];
+        return AuthFlowRequest(
+          action: action,
+          payload: payload is Map ? Map<String, dynamic>.from(payload) : null,
+        );
+      }
     }
     return null;
   }
