@@ -33,7 +33,7 @@ class SearchController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    OpenFoodAPIConfiguration.userAgent = UserAgent(name: 'HalalScanner');
+    OpenFoodAPIConfiguration.userAgent = UserAgent(name: 'HalalScans');
     scrollController = ScrollController();
     scrollController.addListener(_onScroll);
 

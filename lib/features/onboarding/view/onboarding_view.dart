@@ -22,7 +22,7 @@ class OnboardingView extends StatelessWidget {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FA),
       body: Obx(
-            () => Column(
+        () => Column(
           children: [
             Expanded(
               child: PageView(
@@ -41,14 +41,15 @@ class OnboardingView extends StatelessWidget {
                     sh,
                     imagePath: "assets/onboard2.svg",
                     title: "Know What’s Inside",
-                    subtitle: "Halal / Haram result based on ingredients",
+                    subtitle:
+                        "Explore ingredient information and product details",
                   ),
                   _buildPage(
                     sw,
                     sh,
                     imagePath: "assets/onboard3.svg",
-                    title: "Eat With Confidence",
-                    subtitle: "Your trusted halal companion",
+                    title: "Make Informed Choices",
+                    subtitle: "Ingredient insights for everyday decisions",
                     isLast: true,
                   ),
                 ],
@@ -60,13 +61,13 @@ class OnboardingView extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: List.generate(
                 3,
-                    (index) => AnimatedContainer(
+                (index) => AnimatedContainer(
                   duration: const Duration(milliseconds: 300),
                   margin: EdgeInsets.symmetric(
-                      horizontal: sw(5), vertical: sh(20)),
-                  width: controller.currentPage.value == index
-                      ? sw(20)
-                      : sw(8),
+                    horizontal: sw(5),
+                    vertical: sh(20),
+                  ),
+                  width: controller.currentPage.value == index ? sw(20) : sw(8),
                   height: sw(8),
                   decoration: BoxDecoration(
                     color: controller.currentPage.value == index
@@ -77,6 +78,38 @@ class OnboardingView extends StatelessWidget {
                 ),
               ),
             ),
+            Padding(
+              padding: EdgeInsets.fromLTRB(sw(24), 0, sw(24), sh(24)),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  TextButton(
+                    onPressed: controller.completeOnboarding,
+                    child: Text(
+                      "Skip",
+                      style: TextStyle(
+                        fontFamily: "Poppins",
+                        color: const Color(0xFF2E8B57),
+                        fontSize: sw(15),
+                      ),
+                    ),
+                  ),
+                  ElevatedButton(
+                    onPressed: controller.nextPage,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF2E8B57),
+                      foregroundColor: Colors.white,
+                    ),
+                    child: Text(
+                      controller.currentPage.value == 2
+                          ? "Get Started"
+                          : "Next",
+                      style: const TextStyle(fontFamily: "Poppins"),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
       ),
@@ -84,13 +117,13 @@ class OnboardingView extends StatelessWidget {
   }
 
   Widget _buildPage(
-      double Function(double) sw,
-      double Function(double) sh, {
-        required String imagePath,
-        required String title,
-        required String subtitle,
-        bool isLast = false,
-      }) {
+    double Function(double) sw,
+    double Function(double) sh, {
+    required String imagePath,
+    required String title,
+    required String subtitle,
+    bool isLast = false,
+  }) {
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: sw(24)),
       child: Column(
@@ -98,10 +131,7 @@ class OnboardingView extends StatelessWidget {
         children: [
           SizedBox(
             height: sh(300),
-            child: SvgPicture.asset(
-              imagePath,
-              fit: BoxFit.contain,
-            ),
+            child: SvgPicture.asset(imagePath, fit: BoxFit.contain),
           ),
           SizedBox(height: sh(40)),
           Text(

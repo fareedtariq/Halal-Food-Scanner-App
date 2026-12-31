@@ -51,8 +51,6 @@ flutter:
     - assets/onboard1.svg
     - assets/onboard2.svg
     - assets/onboard3.svg
-    - assets/whatsapp.svg
-    - assets/sms.svg
     - assets/images/
     - assets/logo.png
     - assets/icons/

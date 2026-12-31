@@ -1,18 +1,32 @@
 import 'dart:convert';
-import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../authentication/models/user_model.dart';
+import '../../authentication/controller/auth_flow_controller.dart';
+import '../../authentication/controller/auth_flow_policy.dart';
+import '../../../widgets/navbar/controller/nav_controller.dart';
 
 class AccountController extends GetxController {
   // Observables
   var user = Rxn<UserModel>(); // Holds the user data
   var isLoading = true.obs;
+  var isLoggingOut = false.obs;
 
   @override
   void onInit() {
     super.onInit();
-    loadUserData();
+    if (FirebaseAuth.instance.currentUser == null) {
+      Future.microtask(() {
+        final navigator = Get.key.currentState;
+        if (navigator?.canPop() ?? false) navigator!.pop<void>();
+        AuthFlowController.requireAuthentication(
+          const AuthFlowRequest(action: ProtectedAction.account),
+        );
+      });
+    } else {
+      loadUserData();
+    }
   }
 
   // Fetch data from Local Storage
@@ -33,13 +47,30 @@ class AccountController extends GetxController {
     }
   }
 
-  // Clear data and go to Login
-  void logout() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.clear(); // Clears all local storage
+  Future<void> logout() async {
+    if (isLoggingOut.value) return;
+    isLoggingOut.value = true;
+    try {
+      await FirebaseAuth.instance.signOut();
+      if (Get.isRegistered<BottomNavbarController>()) {
+        Get.find<BottomNavbarController>().changeTab(0);
+      }
+      Get.offAllNamed('/home');
+    } on FirebaseAuthException {
+      isLoggingOut.value = false;
+      Get.snackbar(
+        'Sign out failed',
+        'Could not sign out. Please try again.',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+    }
+  }
 
-    // Navigate to Login/Auth Screen
-    // Change '/login' to whatever your actual login route name is
-    Get.offAllNamed('/login');
+  @override
+  void onClose() {
+    if (Get.isRegistered<BottomNavbarController>()) {
+      Get.find<BottomNavbarController>().changeTab(0);
+    }
+    super.onClose();
   }
 }

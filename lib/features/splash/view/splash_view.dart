@@ -49,7 +49,7 @@ class SplashView extends StatelessWidget {
                 child: Transform.translate(
                   offset: Offset(0, controller.titleOffset.value),
                   child: Text(
-                    "HalalScan",
+                    "HalalScans",
                     style: TextStyle(
                       fontFamily: "Poppins",
                       fontWeight: FontWeight.bold,

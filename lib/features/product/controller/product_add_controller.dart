@@ -1,8 +1,11 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:http/http.dart' as http; // Add this dependency in pubspec.yaml
+import '../../authentication/controller/auth_flow_controller.dart';
+import '../../authentication/controller/auth_flow_policy.dart';
 
 class ProductAddController extends GetxController {
   final GlobalKey<FormState> formKey = GlobalKey<FormState>();
@@ -44,6 +47,18 @@ class ProductAddController extends GetxController {
 
   // --- SUBMIT FUNCTION WITH BACKEND INTEGRATION ---
   Future<void> submitProduct() async {
+    if (FirebaseAuth.instance.currentUser == null) {
+      AuthFlowController.requireAuthentication(
+        const AuthFlowRequest(action: ProtectedAction.productSubmission),
+      );
+      return;
+    }
+
+    await submitAfterAuthentication();
+  }
+
+  Future<void> submitAfterAuthentication() async {
+    if (FirebaseAuth.instance.currentUser == null || isLoading.value) return;
     if (!formKey.currentState!.validate()) {
       Get.snackbar("Missing Fields", "Please fill in all required fields",
           backgroundColor: Colors.orange, colorText: Colors.white);

@@ -37,7 +37,7 @@ class ProductLookupResult {
 
 class ProductLookupService {
   static const _requestTimeout = Duration(seconds: 10);
-  static const _userAgent = 'HalalScanner/1.0';
+  static const _userAgent = 'HalalScans/1.0';
 
   final http.Client? _client;
 

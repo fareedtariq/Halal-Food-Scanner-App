@@ -1,9 +1,12 @@
 import 'package:get/get.dart';
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:openfoodfacts/openfoodfacts.dart'; // Required for Product model
 import '../../home/controller/history_controller.dart';
 import '../../home/controller/home_controller.dart';
 import '../../../services/product_lookup_service.dart';
+import '../../authentication/controller/auth_flow_controller.dart';
+import '../../authentication/controller/auth_flow_policy.dart';
 
 class ProductController extends GetxController {
   final ProductLookupService _productLookupService = ProductLookupService();
@@ -123,10 +126,24 @@ class ProductController extends GetxController {
   }
 
   void toggleFavorite() {
+    if (FirebaseAuth.instance.currentUser == null) {
+      AuthFlowController.requireAuthentication(
+        const AuthFlowRequest(action: ProtectedAction.favorite),
+      );
+      return;
+    }
+
+    toggleFavoriteAfterAuthentication();
+  }
+
+  void toggleFavoriteAfterAuthentication() {
+    if (FirebaseAuth.instance.currentUser == null) return;
     isFavorite.value = !isFavorite.value;
     Get.snackbar(
-      isFavorite.value ? "Added to Favorites" : "Removed from Favorites",
-      productData['product_name'] ?? 'Product',
+      isFavorite.value ? "Added for this session" : "Removed from this session",
+      isFavorite.value
+          ? "Favorites are not saved yet."
+          : (productData['product_name'] ?? 'Product').toString(),
       backgroundColor: isFavorite.value ? Colors.red : Colors.grey,
       colorText: Colors.white,
       snackPosition: SnackPosition.BOTTOM,

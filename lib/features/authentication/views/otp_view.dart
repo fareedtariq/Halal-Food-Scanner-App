@@ -44,7 +44,7 @@ class OtpView extends StatelessWidget {
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: sw(24)),
             child: Obx(
-                  () => Column(
+              () => Column(
                 children: [
                   SizedBox(height: sh(40)),
 
@@ -57,7 +57,7 @@ class OtpView extends StatelessWidget {
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
-                      controller.isWhatsApp ? Icons.chat_bubble : Icons.message,
+                      Icons.message,
                       size: sw(50),
                       color: const Color(0xFF2E8B57),
                     ),
@@ -108,19 +108,15 @@ class OtpView extends StatelessWidget {
                       vertical: sh(8),
                     ),
                     decoration: BoxDecoration(
-                      color: controller.isWhatsApp
-                          ? const Color(0xFF25D366).withOpacity(0.1)
-                          : const Color(0xFF2E8B57).withOpacity(0.1),
+                      color: const Color(0xFF2E8B57).withOpacity(0.1),
                       borderRadius: BorderRadius.circular(sw(20)),
                     ),
                     child: Text(
-                      controller.isWhatsApp ? "via WhatsApp" : "via SMS",
+                      "via SMS",
                       style: TextStyle(
                         fontFamily: "Montserrat",
                         fontSize: sw(12),
-                        color: controller.isWhatsApp
-                            ? const Color(0xFF25D366)
-                            : const Color(0xFF2E8B57),
+                        color: const Color(0xFF2E8B57),
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -128,46 +124,56 @@ class OtpView extends StatelessWidget {
                   SizedBox(height: sh(48)),
 
                   // OTP Input Fields (6 digits)
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: List.generate(
-                      6,
-                          (index) => SizedBox(
-                        width: sw(48),
-                        height: sh(60),
-                        child: TextField(
-                          controller: controller.otpControllers[index],
-                          focusNode: controller.focusNodes[index],
-                          textAlign: TextAlign.center,
-                          keyboardType: TextInputType.number,
-                          maxLength: 1,
-                          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                          decoration: InputDecoration(
-                            counterText: "",
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(sw(12)),
-                              borderSide: const BorderSide(
-                                color: Color(0xFFE0E0E0),
-                                width: 1.5,
+                  AutofillGroup(
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: List.generate(
+                        6,
+                        (index) => SizedBox(
+                          width: sw(48),
+                          height: sh(60),
+                          child: TextField(
+                            controller: controller.otpControllers[index],
+                            focusNode: controller.focusNodes[index],
+                            textAlign: TextAlign.center,
+                            keyboardType: TextInputType.number,
+                            textInputAction: index == 5
+                                ? TextInputAction.done
+                                : TextInputAction.next,
+                            autofillHints: const [AutofillHints.oneTimeCode],
+                            maxLength: 6,
+                            inputFormatters: [
+                              FilteringTextInputFormatter.digitsOnly,
+                              LengthLimitingTextInputFormatter(6),
+                            ],
+                            decoration: InputDecoration(
+                              counterText: "",
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(sw(12)),
+                                borderSide: const BorderSide(
+                                  color: Color(0xFFE0E0E0),
+                                  width: 1.5,
+                                ),
                               ),
-                            ),
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(sw(12)),
-                              borderSide: const BorderSide(
-                                color: Color(0xFF2E8B57),
-                                width: 2,
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(sw(12)),
+                                borderSide: const BorderSide(
+                                  color: Color(0xFF2E8B57),
+                                  width: 2,
+                                ),
                               ),
+                              filled: true,
+                              fillColor: const Color(0xFFF5F5F5),
                             ),
-                            filled: true,
-                            fillColor: const Color(0xFFF5F5F5),
+                            style: TextStyle(
+                              fontFamily: "Poppins",
+                              fontSize: sw(20),
+                              fontWeight: FontWeight.bold,
+                              color: const Color(0xFF212121),
+                            ),
+                            onChanged: (value) =>
+                                controller.onOtpChanged(value, index),
                           ),
-                          style: TextStyle(
-                            fontFamily: "Poppins",
-                            fontSize: sw(20),
-                            fontWeight: FontWeight.bold,
-                            color: const Color(0xFF212121),
-                          ),
-                          onChanged: (value) => controller.onOtpChanged(value, index),
                         ),
                       ),
                     ),
@@ -178,40 +184,37 @@ class OtpView extends StatelessWidget {
                   // Verify Button
                   controller.isLoading.value
                       ? const CircularProgressIndicator(
-                    color: Color(0xFF2E8B57),
-                    strokeWidth: 3,
-                  )
+                          color: Color(0xFF2E8B57),
+                          strokeWidth: 3,
+                        )
                       : SizedBox(
-                    width: double.infinity,
-                    height: sh(56),
-                    child: ElevatedButton(
-                      onPressed: () {
-                        print("🔥 DEBUG: Verify button pressed");
-                        controller.verifyOTP();
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF2E8B57),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(sw(16)),
+                          width: double.infinity,
+                          height: sh(56),
+                          child: ElevatedButton(
+                            onPressed: controller.verifyOTP,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF2E8B57),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(sw(16)),
+                              ),
+                            ),
+                            child: Text(
+                              "Verify & Continue",
+                              style: TextStyle(
+                                fontFamily: "Poppins",
+                                fontWeight: FontWeight.bold,
+                                fontSize: sw(18),
+                                color: Colors.white,
+                                letterSpacing: 0.5,
+                              ),
+                            ),
+                          ),
                         ),
-                      ),
-                      child: Text(
-                        "Verify & Continue",
-                        style: TextStyle(
-                          fontFamily: "Poppins",
-                          fontWeight: FontWeight.bold,
-                          fontSize: sw(18),
-                          color: Colors.white,
-                          letterSpacing: 0.5,
-                        ),
-                      ),
-                    ),
-                  ),
                   SizedBox(height: sh(24)),
 
                   // Resend Code
                   Obx(
-                        () => Row(
+                    () => Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Text(
@@ -224,10 +227,7 @@ class OtpView extends StatelessWidget {
                         ),
                         GestureDetector(
                           onTap: controller.canResend.value
-                              ? () {
-                            print("🔥 DEBUG: Resend OTP pressed");
-                            controller.resendOTP();
-                          }
+                              ? controller.resendOTP
                               : null,
                           child: Text(
                             controller.canResend.value

@@ -1,7 +1,8 @@
 import 'package:get/get.dart';
-import 'package:firebase_auth/firebase_auth.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:halal_scanner/services/permission_services.dart';
 import '../../../routes/app_routes.dart';
+import '../../authentication/controller/auth_flow_policy.dart';
 
 class SplashController extends GetxController {
   var logoOpacity = 0.0.obs;
@@ -21,13 +22,14 @@ class SplashController extends GetxController {
 
     // 2. Navigate before requesting permissions so permission prompts or a
     // location timeout cannot keep the app on the splash screen.
-    final isLoggedIn = FirebaseAuth.instance.currentUser != null;
-
-    if (isLoggedIn) {
-      Get.offAllNamed(AppRoutes.home);
-    } else {
-      Get.offAllNamed(AppRoutes.onboarding);
-    }
+    final preferences = await SharedPreferences.getInstance();
+    final hasCompletedOnboarding =
+        preferences.getBool('onboarding_complete') ?? false;
+    Get.offAllNamed(
+      AuthFlowPolicy.shouldShowOnboarding(hasCompletedOnboarding)
+          ? AppRoutes.onboarding
+          : AppRoutes.home,
+    );
 
     await PermissionService.requestNotification();
   }

@@ -2,10 +2,12 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:halal_scanner/features/authentication/models/user_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'auth_flow_controller.dart';
 class ProfileController extends GetxController {
   final formKey = GlobalKey<FormState>();
 
@@ -29,16 +31,18 @@ class ProfileController extends GetxController {
   final cities = ["Karachi", "Lahore", "Islamabad", "Multan", "Rawalpindi"];
   final selectedCity = Rx<String?>(null);
 
-  @override
+  Object? _profileArguments;
+
   @override
   void onInit() {
     super.onInit();
+    _profileArguments = Get.arguments;
 
     // Auto-fill phone number and country code from OTP screen
-    if (Get.arguments != null) {
-      final args = Get.arguments!;
-      contactCtrl.text = args['phone'] ?? '';
-      selectedCountryCode.value = args['countryCode'] ?? '+92';
+    if (_profileArguments is Map) {
+      final args = _profileArguments as Map;
+      contactCtrl.text = args['phone']?.toString() ?? '';
+      selectedCountryCode.value = args['countryCode']?.toString() ?? '+92';
     }
   }
 
@@ -106,6 +110,11 @@ class ProfileController extends GetxController {
   }
 
   Future<void> saveAndContinue() async {
+    if (FirebaseAuth.instance.currentUser == null) {
+      showSnack("Sign in required", "Sign in to complete your profile");
+      return;
+    }
+
     if (!formKey.currentState!.validate() || selectedCity.value == null) {
       showSnack("Error", "Please fill all required fields");
       return;
@@ -130,14 +139,19 @@ class ProfileController extends GetxController {
       String userJson = jsonEncode(user.toJson());
       await prefs.setString('user_profile', userJson);
 
-      // Optional: Set a flag that user is logged in
-      await prefs.setBool('is_logged_in', true);
-
       isLoading.value = false;
       showSnack("Success", "Profile saved successfully!");
 
-      // 3. Navigate to Home
-      Get.offAllNamed('/home');
+      final arguments =
+          _profileArguments is Map ? _profileArguments as Map : const {};
+      final authStackDepth = arguments['authStackDepth'] is int
+          ? arguments['authStackDepth'] as int
+          : 1;
+      await AuthFlowController.completeProtectedAction(
+        request: AuthFlowController.requestFrom(arguments),
+        authStackDepth: authStackDepth,
+        completingProfile: true,
+      );
 
     } catch (e) {
       isLoading.value = false;

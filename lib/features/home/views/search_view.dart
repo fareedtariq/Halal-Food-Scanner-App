@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:openfoodfacts/openfoodfacts.dart';
+import '../../product/views/products_view.dart';
 import '../controller/search_controller.dart' as c;
+import '../../../widgets/halal_lens_ui.dart';
 
 class SearchScreen extends StatelessWidget {
   const SearchScreen({super.key});
@@ -16,21 +18,23 @@ class SearchScreen extends StatelessWidget {
     double sw(double w) => w * screenWidth / baseWidth;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FA),
+      backgroundColor: HalalLensColors.background,
       body: SafeArea(
         child: Column(
           children: [
             // --- 1. Header ---
             Container(
-              padding: EdgeInsets.fromLTRB(sw(24), sw(20), sw(24), sw(20)),
+              padding: EdgeInsets.fromLTRB(sw(18), sw(12), sw(18), sw(20)),
               decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: const BorderRadius.vertical(bottom: Radius.circular(24)),
+                color: HalalLensColors.surface,
+                borderRadius: const BorderRadius.vertical(
+                  bottom: Radius.circular(24),
+                ),
                 boxShadow: [
                   BoxShadow(
-                      color: Colors.black.withOpacity(0.04),
-                      blurRadius: 15,
-                      offset: const Offset(0, 5)
+                    color: Colors.black.withOpacity(0.04),
+                    blurRadius: 15,
+                    offset: const Offset(0, 5),
                   ),
                 ],
               ),
@@ -59,62 +63,51 @@ class SearchScreen extends StatelessWidget {
                         ),
                       ),
                       SizedBox(width: sw(16)),
-                      Text(
-                        "Discover Foods",
-                        style: TextStyle(
-                          fontSize: sw(24),
-                          fontWeight: FontWeight.w700,
-                          color: Colors.black,
-                          letterSpacing: -0.5,
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Explore products',
+                              style: TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.w800,
+                                color: HalalLensColors.textPrimary,
+                              ),
+                            ),
+                            SizedBox(height: 3),
+                            Text(
+                              'Search food products and brands',
+                              style: TextStyle(
+                                color: HalalLensColors.textSecondary,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
                   ),
 
-                  SizedBox(height: sw(20)),
-
-                  // --- UPDATED Search Bar ---
-                  TextField(
-                    controller: controller.textCtrl,
-                    focusNode: controller.searchFocusNode, // Added FocusNode
-                    textInputAction: TextInputAction.search,
-                    onSubmitted: (val) => controller.searchAction(val),
-                    onChanged: (val) => controller.onSearchChanged(val), // Added onChanged
-                    decoration: InputDecoration(
-                      hintText: "Search brands, products...",
-                      hintStyle: TextStyle(color: Colors.grey[400], fontSize: sw(14)),
-                      filled: true,
-                      fillColor: const Color(0xFFF5F6F8),
-                      prefixIcon: const Icon(Icons.search, color: Colors.grey),
-                      // Clear button functionality added
-                      suffixIcon: Obx(() => controller.currentSearchText.value.isNotEmpty // FIX: Use observable variable
-                          ? IconButton(
-                        icon: const Icon(Icons.close, color: Colors.grey, size: 20),
-                        onPressed: () {
-                          controller.textCtrl.clear();
-                          controller.onSearchChanged(''); // Clear the observable manually
-                          controller.searchFocusNode.requestFocus(); // Keep keyboard open
-                        },
-                      )
-                          : Container(
-                        margin: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF2E8B57),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: IconButton(
-                          icon: const Icon(Icons.arrow_forward, color: Colors.white, size: 20),
-                          onPressed: () => controller.searchAction(controller.textCtrl.text),
-                        ),
-                      )
-                      ),
-                      border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          borderSide: BorderSide.none
-                      ),
-                      contentPadding: EdgeInsets.symmetric(horizontal: sw(16), vertical: sw(14)),
-                    ),
-                  ),
+                  SizedBox(height: sw(16)),
+                  Obx(() {
+                    final hasSearchText =
+                        controller.currentSearchText.value.isNotEmpty;
+                    return SearchBarWidget(
+                      controller: controller.textCtrl,
+                      focusNode: controller.searchFocusNode,
+                      hintText: 'Search brands or products',
+                      onChanged: controller.onSearchChanged,
+                      onSubmitted: controller.searchAction,
+                      onClear: hasSearchText
+                          ? () {
+                              controller.textCtrl.clear();
+                              controller.onSearchChanged('');
+                              controller.searchFocusNode.requestFocus();
+                            }
+                          : null,
+                    );
+                  }),
                 ],
               ),
             ),
@@ -128,43 +121,58 @@ class SearchScreen extends StatelessWidget {
                 }
 
                 // CASE B: Standard Product Grid (Your existing code)
-                if (controller.isLoading.value && controller.productList.isEmpty) {
-                  return const Center(child: CircularProgressIndicator(color: Color(0xFF2E8B57)));
+                if (controller.isLoading.value &&
+                    controller.productList.isEmpty) {
+                  return const LoadingWidget(label: 'Finding products…');
                 }
 
                 if (controller.productList.isEmpty) {
-                  return Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    Icon(Icons.search_off, size: 60, color: Colors.grey[300]),
-                    const SizedBox(height: 10),
-                    Text("No products found", style: TextStyle(color: Colors.grey[500]))
-                  ]));
+                  return const EmptyStateWidget(
+                    icon: Icons.search_off_rounded,
+                    title: 'No products found',
+                    description:
+                        'Try a different product name or brand to broaden your search.',
+                  );
                 }
 
                 return Stack(
                   children: [
-                    GridView.builder(
+                    ListView.separated(
                       controller: controller.scrollController,
-                      padding: EdgeInsets.all(sw(16)),
                       itemCount: controller.productList.length,
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        childAspectRatio: 0.75,
-                        crossAxisSpacing: sw(14),
-                        mainAxisSpacing: sw(14),
-                      ),
+                      padding: EdgeInsets.fromLTRB(sw(18), sw(16), sw(18), 28),
+                      separatorBuilder: (_, _) => SizedBox(height: sw(10)),
                       itemBuilder: (context, index) {
-                        return _buildProductCard(controller.productList[index], sw);
+                        return _buildProductCard(controller.productList[index]);
                       },
                     ),
 
                     if (controller.isLoadingMore.value)
                       Positioned(
-                        bottom: 20, left: 0, right: 0,
+                        bottom: 16,
+                        left: 0,
+                        right: 0,
                         child: Center(
                           child: Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: [BoxShadow(blurRadius: 10, color: Colors.black12)]),
-                            child: const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF2E8B57))),
+                            padding: const EdgeInsets.all(11),
+                            decoration: const BoxDecoration(
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  blurRadius: 12,
+                                  color: Colors.black12,
+                                ),
+                              ],
+                            ),
+                            child: const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: HalalLensColors.primary,
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -179,52 +187,93 @@ class SearchScreen extends StatelessWidget {
   }
 
   // --- NEW: Suggestion / History Widget ---
-  Widget _buildSuggestionsOrHistory(c.SearchController controller, double Function(double) sw) {
+  Widget _buildSuggestionsOrHistory(
+    c.SearchController controller,
+    double Function(double) sw,
+  ) {
     bool isTyping = controller.textCtrl.text.isNotEmpty;
 
-    // If typing but loading suggestions
     if (isTyping && controller.isSuggestionsLoading.value) {
-      return const Center(child: CircularProgressIndicator(color: Colors.grey));
+      return const LoadingWidget(label: 'Finding suggestions…');
     }
 
-    // Decide which list to show
-    List<String> dataList = isTyping ? controller.suggestions : controller.history;
-    String headerTitle = isTyping ? "Suggestions" : "Recent Searches";
+    List<String> dataList = isTyping
+        ? controller.suggestions
+        : controller.history;
+    String headerTitle = isTyping ? "Suggestions" : "Recent searches";
     IconData itemIcon = isTyping ? Icons.search : Icons.history;
 
+    if (dataList.isEmpty) {
+      return EmptyStateWidget(
+        icon: isTyping ? Icons.search_off_rounded : Icons.history_rounded,
+        title: isTyping ? 'No suggestions yet' : 'No recent searches',
+        description: isTyping
+            ? 'Try another product or brand name.'
+            : 'Your recent searches will appear here.',
+      );
+    }
+
     return Container(
-      color: Colors.white, // Covers the grid
+      color: HalalLensColors.background,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: EdgeInsets.fromLTRB(sw(24), sw(16), sw(24), sw(8)),
+            padding: EdgeInsets.fromLTRB(sw(20), sw(16), sw(20), sw(8)),
             child: Text(
               headerTitle,
-              style: TextStyle(fontSize: sw(14), fontWeight: FontWeight.bold, color: Colors.grey[600]),
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: HalalLensColors.textSecondary,
+              ),
             ),
           ),
           Expanded(
             child: ListView.separated(
+              padding: EdgeInsets.symmetric(horizontal: sw(18)),
               itemCount: dataList.length,
-              separatorBuilder: (c, i) => Divider(height: 1, indent: sw(20), endIndent: sw(20), color: Colors.grey[100]),
+              separatorBuilder: (_, _) => const SizedBox(height: 8),
               itemBuilder: (context, index) {
                 final item = dataList[index];
-                return ListTile(
-                  contentPadding: EdgeInsets.symmetric(horizontal: sw(24)),
-                  leading: Icon(itemIcon, color: Colors.grey[400], size: 20),
-                  title: Text(item, style: TextStyle(fontSize: sw(15), color: const Color(0xFF2D3142))),
-                  trailing: !isTyping
-                      ? IconButton( // Delete button only for History
-                    icon: const Icon(Icons.close, size: 18, color: Colors.grey),
-                    onPressed: () => controller.removeFromHistory(item),
-                  )
-                      : const Icon(Icons.north_west, size: 16, color: Colors.grey),
-                  onTap: () {
-                    // Fill text and search
-                    controller.textCtrl.text = item;
-                    controller.searchAction(item);
-                  },
+                return Material(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(15),
+                  child: ListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 14),
+                    leading: Icon(
+                      itemIcon,
+                      color: HalalLensColors.primary,
+                      size: 20,
+                    ),
+                    title: Text(
+                      item,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        color: HalalLensColors.textPrimary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    trailing: !isTyping
+                        ? IconButton(
+                            tooltip: 'Remove search',
+                            icon: const Icon(
+                              Icons.close_rounded,
+                              size: 18,
+                              color: HalalLensColors.neutral,
+                            ),
+                            onPressed: () => controller.removeFromHistory(item),
+                          )
+                        : const Icon(
+                            Icons.north_west_rounded,
+                            size: 16,
+                            color: HalalLensColors.neutral,
+                          ),
+                    onTap: () {
+                      controller.textCtrl.text = item;
+                      controller.searchAction(item);
+                    },
+                  ),
                 );
               },
             ),
@@ -234,168 +283,19 @@ class SearchScreen extends StatelessWidget {
     );
   }
 
-  // --- 3. Product Card (Unchanged) ---
-  Widget _buildProductCard(Product product, double Function(double) sw) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(color: Colors.grey.withOpacity(0.08), blurRadius: 10, offset: const Offset(0, 4)),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            flex: 5,
-            child: Container(
-              padding: EdgeInsets.all(sw(12)),
-              decoration: const BoxDecoration(
-                borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-              ),
-              child: (product.imageFrontSmallUrl != null || product.imageFrontUrl != null)
-                  ? Image.network(
-                product.imageFrontSmallUrl ?? product.imageFrontUrl!,
-                fit: BoxFit.contain,
-                errorBuilder: (c, e, s) => Icon(Icons.broken_image_outlined, color: Colors.grey[300], size: 40),
-              )
-                  : Icon(Icons.image_not_supported_outlined, color: Colors.grey[300], size: 40),
-            ),
-          ),
-          Expanded(
-            flex: 3,
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: sw(10)),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    product.productName ?? 'Unknown Product',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: sw(13), fontWeight: FontWeight.bold, color: const Color(0xFF2D3142), height: 1.2),
-                  ),
-                  SizedBox(height: sw(4)),
-                  Text(
-                    product.brands ?? '',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: sw(11), color: Colors.grey[500]),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(sw(8), 0, sw(8), sw(12)),
-            child: Center(
-              child: FractionallySizedBox(
-                widthFactor: 0.6,
-                child: _buildNutriScoreGraphic(product.nutriscore, sw),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // --- Custom Nutri-Score Widget (Unchanged) ---
-  Widget _buildNutriScoreGraphic(String? score, double Function(double) sw) {
-    final cleanScore = score?.toUpperCase() ?? '?';
-    final colors = {
-      'A': const Color(0xFF038141),
-      'B': const Color(0xFF85BB2F),
-      'C': const Color(0xFFFECB02),
-      'D': const Color(0xFFEE8100),
-      'E': const Color(0xFFE63E11),
-    };
-
-    return Container(
-      padding: EdgeInsets.symmetric(vertical: sw(4), horizontal: sw(6)),
-      decoration: BoxDecoration(
-        border: Border.all(color: Colors.grey[300]!, width: sw(1)),
-        borderRadius: BorderRadius.circular(sw(8)),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          FittedBox(
-            child: Text(
-              "NUTRI-SCORE",
-              style: TextStyle(
-                fontSize: sw(10),
-                color: Colors.grey[600],
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-          SizedBox(height: sw(2)),
-          SizedBox(
-            height: sw(22),
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                Row(
-                  children: ['A', 'B', 'C', 'D', 'E'].map((letter) {
-                    return Expanded(
-                      child: Container(
-                        height: sw(14),
-                        color: colors[letter],
-                      ),
-                    );
-                  }).toList(),
-                ),
-                Row(
-                  children: ['A', 'B', 'C', 'D', 'E'].map((letter) {
-                    final isSelected = cleanScore == letter;
-                    return Expanded(
-                      child: isSelected
-                          ? Container(
-                        height: sw(22),
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: colors[letter],
-                          borderRadius: BorderRadius.circular(sw(4)),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.2),
-                              blurRadius: 4,
-                              offset: const Offset(0, 2),
-                            )
-                          ],
-                        ),
-                        child: Text(
-                          letter,
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: sw(16),
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                      )
-                          : Container(
-                        height: sw(14),
-                        alignment: Alignment.center,
-                        child: Text(
-                          letter,
-                          style: TextStyle(
-                            color: Colors.white.withOpacity(0.9),
-                            fontSize: sw(10),
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    );
-                  }).toList(),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+  Widget _buildProductCard(Product product) {
+    final barcode = product.barcode?.toString() ?? '';
+    return ProductCard(
+      name: product.productName ?? 'Unknown product',
+      brand: product.brands ?? '',
+      imageUrl: product.imageFrontSmallUrl ?? product.imageFrontUrl ?? '',
+      status: 'unknown',
+      statusLabel: 'Tap to review',
+      nutritionGrade: product.nutriscore,
+      supportingText: 'Product details from Open Food Facts',
+      onTap: barcode.isEmpty
+          ? null
+          : () => Get.to(() => ProductDetailScreen(barcode: barcode)),
     );
   }
 }

@@ -2,40 +2,41 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:get_storage/get_storage.dart';
+import 'auth_flow_controller.dart';
+import 'auth_flow_policy.dart';
 
 class OtpController extends GetxController {
-  var isLoading = false.obs;
-  var canResend = false.obs;
-  var resendTimer = 30.obs;
+  final isLoading = false.obs;
+  final canResend = false.obs;
+  final resendTimer = 30.obs;
 
-  String verificationId = "";
-  String phone = "";
-  bool isWhatsApp = false;
+  String verificationId = '';
+  String phone = '';
   int? resendToken;
+  AuthFlowRequest? _request;
 
   final FirebaseAuth _auth = FirebaseAuth.instance;
-
-  final List<TextEditingController> otpControllers =
-  List.generate(6, (index) => TextEditingController());
-
-  final List<FocusNode> focusNodes =
-  List.generate(6, (index) => FocusNode());
+  final List<TextEditingController> otpControllers = List.generate(
+    6,
+    (_) => TextEditingController(),
+  );
+  final List<FocusNode> focusNodes = List.generate(6, (_) => FocusNode());
 
   Timer? _timer;
+  bool _authenticationCompleted = false;
 
   @override
   void onInit() {
     super.onInit();
-
-    // 🔥 DEBUG: Fetching arguments
-    final args = Get.arguments as Map<String, dynamic>?;
-
-    if (args == null || args['phoneNumber'] == null || args['verificationId'] == null) {
-      print("❌ DEBUG: Invalid OTP arguments received");
+    final args = Get.arguments;
+    if (args is! Map ||
+        args['phoneNumber'] is! String ||
+        args['verificationId'] is! String ||
+        (args['phoneNumber'] as String).isEmpty ||
+        (args['verificationId'] as String).isEmpty) {
       Get.snackbar(
-        "Error",
-        "Invalid verification data!",
+        'Error',
+        'Invalid verification data.',
         snackPosition: SnackPosition.TOP,
         backgroundColor: Colors.red.shade100,
         colorText: Colors.red.shade900,
@@ -44,32 +45,25 @@ class OtpController extends GetxController {
       return;
     }
 
-    verificationId = args['verificationId'] ?? '';
-    phone = args['phoneNumber'] ?? '';
-    isWhatsApp = args['isWhatsApp'] ?? false;
-    resendToken = args['resendToken'];
-
-    print("🔥 DEBUG: OTP screen initialized");
-    print("🔥 DEBUG: Phone: $phone, VerificationID: $verificationId, ResendToken: $resendToken");
+    verificationId = args['verificationId'] as String;
+    phone = args['phoneNumber'] as String;
+    resendToken = args['resendToken'] as int?;
+    _request = AuthFlowController.requestFrom(args);
 
     Get.snackbar(
-      "OTP Sent",
-      isWhatsApp
-          ? "OTP sent to $phone via WhatsApp"
-          : "OTP sent to $phone via SMS",
+      'OTP Sent',
+      'A verification code was sent by SMS.',
       snackPosition: SnackPosition.TOP,
       backgroundColor: Colors.green.shade100,
       colorText: Colors.green.shade900,
       duration: const Duration(seconds: 3),
     );
-
     startResendTimer();
   }
 
   void startResendTimer() {
     canResend.value = false;
     resendTimer.value = 30;
-
     _timer?.cancel();
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (resendTimer.value > 0) {
@@ -77,212 +71,179 @@ class OtpController extends GetxController {
       } else {
         canResend.value = true;
         timer.cancel();
-        print("🔥 DEBUG: OTP can be resent now");
       }
     });
   }
 
   void onOtpChanged(String value, int index) {
-    if (value.isNotEmpty && index < 5) {
+    final enteredDigits = value.replaceAll(RegExp(r'\D'), '');
+    if (enteredDigits.length > 1) {
+      final digits = AuthFlowPolicy.splitOtpDigits(enteredDigits);
+      for (
+        var digitIndex = 0;
+        digitIndex < otpControllers.length;
+        digitIndex++
+      ) {
+        final digit = digits[digitIndex];
+        otpControllers[digitIndex].value = TextEditingValue(
+          text: digit,
+          selection: TextSelection.collapsed(offset: digit.length),
+        );
+      }
+
+      if (isOtpComplete()) {
+        focusNodes.last.requestFocus();
+        verifyOTP();
+      } else {
+        final nextIndex = otpControllers.indexWhere(
+          (controller) => controller.text.isEmpty,
+        );
+        if (nextIndex >= 0) focusNodes[nextIndex].requestFocus();
+      }
+      return;
+    }
+
+    if (enteredDigits.isNotEmpty && index < 5) {
       focusNodes[index + 1].requestFocus();
-    } else if (value.isEmpty && index > 0) {
+    } else if (enteredDigits.isEmpty && index > 0) {
       focusNodes[index - 1].requestFocus();
     }
 
-    if (index == 5 && isOtpComplete()) {
-      print("🔥 DEBUG: All OTP digits entered. Verifying...");
-      verifyOTP();
-    }
+    if (index == otpControllers.length - 1 && isOtpComplete()) verifyOTP();
   }
 
-  bool isOtpComplete() {
-    return otpControllers.every((c) => c.text.isNotEmpty);
-  }
+  bool isOtpComplete() =>
+      otpControllers.every((controller) => controller.text.length == 1);
 
-  String getOtpCode() {
-    return otpControllers.map((c) => c.text).join();
-  }
+  String getOtpCode() =>
+      otpControllers.map((controller) => controller.text).join();
 
-  void verifyOTP() async {
+  Future<void> verifyOTP() async {
+    if (isLoading.value || _authenticationCompleted) return;
     if (!isOtpComplete()) {
-      print("❌ DEBUG: OTP incomplete");
-      Get.snackbar(
-        "Error",
-        "Please enter complete OTP",
-        snackPosition: SnackPosition.TOP,
-        backgroundColor: Colors.red.shade100,
-        colorText: Colors.red.shade900,
-      );
+      _showError('Please enter the complete verification code.');
       return;
     }
 
     isLoading.value = true;
-
     try {
-      final smsCode = getOtpCode();
-      print("🔥 DEBUG: Verifying OTP code: $smsCode");
-
-      PhoneAuthCredential credential = PhoneAuthProvider.credential(
+      final credential = PhoneAuthProvider.credential(
         verificationId: verificationId,
-        smsCode: smsCode,
+        smsCode: getOtpCode(),
       );
-
-      UserCredential userCredential = await _auth.signInWithCredential(credential);
-
+      final userCredential = await _auth.signInWithCredential(credential);
+      await _finishAuthentication(userCredential);
+    } on FirebaseAuthException catch (error) {
       isLoading.value = false;
-
-      if (userCredential.user != null) {
-        print("✅ DEBUG: OTP verified successfully");
-
-        // ⭐ SAVE LOGIN STATUS
-        final box = GetStorage();
-        box.write("isLoggedIn", true);
-
-        Get.snackbar(
-          "Success",
-          "Phone number verified successfully!",
-          snackPosition: SnackPosition.TOP,
-          backgroundColor: Colors.green.shade100,
-          colorText: Colors.green.shade900,
-        );
-        Get.offAllNamed(
-          "/profile",
-          arguments: {'phone': phone},
-        );
-      }
-
-    } on FirebaseAuthException catch (e) {
-      isLoading.value = false;
-
-      print("❌ DEBUG: OTP verification failed - Code: ${e.code}, Message: ${e.message}");
-
-      String errorMessage = "Verification failed";
-
-      if (e.code == 'invalid-verification-code') {
-        errorMessage = "The code you entered is incorrect";
-      } else if (e.code == 'session-expired') {
-        errorMessage = "The verification code has expired. Please request a new one";
-      } else {
-        errorMessage = e.message ?? "Verification failed";
-      }
-
-      Get.snackbar(
-        "Error",
-        errorMessage,
-        snackPosition: SnackPosition.TOP,
-        backgroundColor: Colors.red.shade100,
-        colorText: Colors.red.shade900,
-      );
-
-      otpControllers.forEach((c) => c.clear());
+      final message = switch (error.code) {
+        'invalid-verification-code' => 'The code you entered is incorrect.',
+        'session-expired' =>
+          'The verification code expired. Request a new code and try again.',
+        'network-request-failed' =>
+          'Check your internet connection and try again.',
+        _ => 'Verification failed. Check the code or request a new one.',
+      };
+      _showError(message);
       focusNodes.first.requestFocus();
-    } catch (e) {
+    } catch (_) {
       isLoading.value = false;
-      print("❌ DEBUG: Unexpected error during OTP verification: $e");
-      Get.snackbar(
-        "Error",
-        "An unexpected error occurred: ${e.toString()}",
-        snackPosition: SnackPosition.TOP,
-        backgroundColor: Colors.red.shade100,
-        colorText: Colors.red.shade900,
-      );
+      _showError('Verification failed. Please try again.');
     }
   }
 
-  void resendOTP() async {
-    if (phone.isEmpty) return;
+  Future<void> _finishAuthentication(UserCredential userCredential) async {
+    if (_authenticationCompleted) return;
+    _authenticationCompleted = true;
+    isLoading.value = false;
+    await AuthFlowController.finishAuthentication(
+      credential: userCredential,
+      phone: phone,
+      request: _request,
+      authStackDepth: 2,
+    );
+  }
+
+  Future<void> resendOTP() async {
+    if (isLoading.value || !canResend.value || phone.isEmpty) return;
 
     isLoading.value = true;
-    print("🔥 DEBUG: Resending OTP to $phone with token $resendToken");
-
+    _authenticationCompleted = false;
     try {
       await _auth.verifyPhoneNumber(
         phoneNumber: phone,
         timeout: const Duration(seconds: 60),
         forceResendingToken: resendToken,
-
-        verificationCompleted: (PhoneAuthCredential credential) async {
-          print("✅ DEBUG: Auto verification on resend triggered");
+        verificationCompleted: (credential) async {
+          if (_authenticationCompleted) return;
           try {
-            await _auth.signInWithCredential(credential);
-            Get.snackbar(
-              "Success",
-              "Phone number automatically verified!",
-              snackPosition: SnackPosition.TOP,
-              backgroundColor: Colors.green.shade100,
-              colorText: Colors.green.shade900,
-            );
-            Get.offAllNamed("/profile");
-          } catch (e) {
-            print("❌ DEBUG: Auto verification error on resend: $e");
+            final userCredential = await _auth.signInWithCredential(credential);
+            await _finishAuthentication(userCredential);
+          } on FirebaseAuthException {
+            isLoading.value = false;
+            _showError('Phone verification could not be completed.');
           }
         },
-
-        verificationFailed: (FirebaseAuthException e) {
+        verificationFailed: (error) {
           isLoading.value = false;
-          print("❌ DEBUG: verificationFailed on resend - ${e.code}: ${e.message}");
-
-          String errorMessage = "Failed to resend OTP";
-          if (e.code == 'too-many-requests') {
-            errorMessage = "Too many requests. Please try again later";
-          }
-
-          Get.snackbar(
-            "Error",
-            errorMessage,
-            snackPosition: SnackPosition.BOTTOM,
-            backgroundColor: Colors.red.shade100,
-            colorText: Colors.red.shade900,
-          );
+          final message = error.code == 'too-many-requests'
+              ? 'Too many attempts. Try again later.'
+              : error.code == 'network-request-failed'
+              ? 'Check your internet connection and try again.'
+              : 'Could not resend the verification code.';
+          _showError(message);
         },
-
-        codeSent: (String newVerificationId, int? newResendToken) {
-          isLoading.value = false;
-
+        codeSent: (newVerificationId, newResendToken) {
+          if (_authenticationCompleted) return;
           verificationId = newVerificationId;
           resendToken = newResendToken;
-
-          print("✅ DEBUG: OTP resent successfully. New VerificationID: $verificationId, New ResendToken: $resendToken");
-
+          isLoading.value = false;
+          for (final controller in otpControllers) {
+            controller.clear();
+          }
+          focusNodes.first.requestFocus();
+          startResendTimer();
           Get.snackbar(
-            "OTP Resent",
-            isWhatsApp
-                ? "OTP sent again via WhatsApp to $phone"
-                : "OTP sent again via SMS to $phone",
+            'OTP Resent',
+            'A new verification code was sent by SMS.',
             snackPosition: SnackPosition.BOTTOM,
             backgroundColor: Colors.green.shade100,
             colorText: Colors.green.shade900,
           );
-
-          otpControllers.forEach((c) => c.clear());
-          focusNodes.first.requestFocus();
-
-          startResendTimer();
         },
-
-        codeAutoRetrievalTimeout: (String verificationId) {
-          print("⏱ DEBUG: Auto retrieval timeout on resend: $verificationId");
-        },
+        codeAutoRetrievalTimeout: (_) {},
       );
-    } catch (e) {
+    } on FirebaseAuthException catch (error) {
       isLoading.value = false;
-      print("❌ DEBUG: Exception during OTP resend: $e");
-
-      Get.snackbar(
-        "Error",
-        "Failed to resend OTP: ${e.toString()}",
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.red.shade100,
-        colorText: Colors.red.shade900,
+      _showError(
+        error.code == 'network-request-failed'
+            ? 'Check your internet connection and try again.'
+            : 'Could not resend the verification code.',
       );
+    } catch (_) {
+      isLoading.value = false;
+      _showError('Could not resend the verification code.');
     }
+  }
+
+  void _showError(String message) {
+    Get.snackbar(
+      'Error',
+      message,
+      snackPosition: SnackPosition.TOP,
+      backgroundColor: Colors.red.shade100,
+      colorText: Colors.red.shade900,
+    );
   }
 
   @override
   void onClose() {
     _timer?.cancel();
-    otpControllers.forEach((c) => c.dispose());
-    focusNodes.forEach((f) => f.dispose());
+    for (final controller in otpControllers) {
+      controller.dispose();
+    }
+    for (final focusNode in focusNodes) {
+      focusNode.dispose();
+    }
     super.onClose();
   }
 }
