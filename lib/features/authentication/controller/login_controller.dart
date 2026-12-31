@@ -1,115 +1,44 @@
 import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:get_storage/get_storage.dart';
+import 'package:intl_phone_number_input/intl_phone_number_input.dart';
+import '../../../routes/app_routes.dart';
+import 'auth_flow_controller.dart';
+import 'auth_flow_policy.dart';
 
 class LoginController extends GetxController {
   var isLoading = false.obs;
   var selectedCountryCode = '+92'.obs; // Default Pakistan
-  var selectedCountryFlag = '🇵🇰'.obs;
 
   final phoneController = TextEditingController();
   final FirebaseAuth _auth = FirebaseAuth.instance;
+  AuthFlowRequest? _request;
+  bool _authCompleted = false;
+  bool _otpRouteOpened = false;
+  int _requestGeneration = 0;
 
-  // Country List
-  final List<Map<String, String>> countries = [
-    {'code': '+92', 'flag': '🇵🇰', 'name': 'Pakistan'},
-    {'code': '+1', 'flag': '🇺🇸', 'name': 'United States'},
-    {'code': '+44', 'flag': '🇬🇧', 'name': 'United Kingdom'},
-    {'code': '+91', 'flag': '🇮🇳', 'name': 'India'},
-    {'code': '+971', 'flag': '🇦🇪', 'name': 'UAE'},
-    {'code': '+966', 'flag': '🇸🇦', 'name': 'Saudi Arabia'},
-    {'code': '+60', 'flag': '🇲🇾', 'name': 'Malaysia'},
-    {'code': '+62', 'flag': '🇮🇩', 'name': 'Indonesia'},
-    {'code': '+90', 'flag': '🇹🇷', 'name': 'Turkey'},
-    {'code': '+20', 'flag': '🇪🇬', 'name': 'Egypt'},
-  ];
-
-  /// Show bottom sheet
-  void showCountryCodePicker() {
-    Get.bottomSheet(
-      Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.only(
-            topLeft: Radius.circular(20),
-            topRight: Radius.circular(20),
-          ),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Padding(
-              padding: EdgeInsets.all(16),
-              child: Text(
-                'Select Country Code',
-                style: TextStyle(
-                  fontFamily: 'Poppins',
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF2E8B57),
-                ),
-              ),
-            ),
-            const Divider(height: 1),
-            Flexible(
-              child: ListView.builder(
-                itemCount: countries.length,
-                itemBuilder: (context, index) {
-                  final c = countries[index];
-                  return ListTile(
-                    leading: Text(c['flag']!, style: const TextStyle(fontSize: 28)),
-                    title: Text(
-                      c['name']!,
-                      style: const TextStyle(
-                        fontFamily: 'Poppins',
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    trailing: Text(
-                      c['code']!,
-                      style: const TextStyle(
-                        fontFamily: 'Poppins',
-                        color: Color(0xFF757575),
-                      ),
-                    ),
-                    onTap: () {
-                      selectedCountryCode.value = c['code']!;
-                      selectedCountryFlag.value = c['flag']!;
-                      Get.back();
-                    },
-                  );
-                },
-              ),
-            ),
-          ],
-        ),
-      ),
-      isScrollControlled: true,
-    );
+  @override
+  void onInit() {
+    super.onInit();
+    _request = AuthFlowController.requestFrom(Get.arguments);
   }
 
-  /// Validate phone number
-  bool validatePhoneNumber(String phone) {
-    return phone.length >= 7 && phone.length <= 15;
+  void onPhoneNumberChanged(PhoneNumber number) {
+    final dialCode = number.dialCode;
+    if (dialCode != null && dialCode.isNotEmpty) {
+      selectedCountryCode.value = dialCode;
+    }
   }
 
   /// SEND OTP via Firebase SMS
-  void sendOTP() async {
+  Future<void> sendOTP() async {
+    if (isLoading.value) return;
     final phone = phoneController.text.trim();
 
     if (phone.isEmpty) {
-      Get.snackbar("Error", "Please enter your phone number",
-          snackPosition: SnackPosition.BOTTOM,
-          backgroundColor: Colors.red.shade100,
-          colorText: Colors.red.shade900);
-      return;
-    }
-
-    if (!validatePhoneNumber(phone)) {
       Get.snackbar(
-        "Invalid Number",
-        "Enter a valid phone number (7–15 digits)",
+        "Error",
+        "Please enter your phone number",
         snackPosition: SnackPosition.BOTTOM,
         backgroundColor: Colors.red.shade100,
         colorText: Colors.red.shade900,
@@ -117,44 +46,56 @@ class LoginController extends GetxController {
       return;
     }
 
-    final fullPhone = '${selectedCountryCode.value}$phone';
-    print("📱 Sending OTP to: $fullPhone");
+    final fullPhone = AuthFlowPolicy.normalizePhone(
+      countryCode: selectedCountryCode.value,
+      localNumber: phone,
+    );
+    if (fullPhone == null) {
+      Get.snackbar(
+        "Invalid Number",
+        "Enter a valid phone number",
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: Colors.red.shade100,
+        colorText: Colors.red.shade900,
+      );
+      return;
+    }
 
     isLoading.value = true;
+    _authCompleted = false;
+    _otpRouteOpened = false;
+    final generation = ++_requestGeneration;
 
     try {
       await _auth.verifyPhoneNumber(
         phoneNumber: fullPhone,
         timeout: const Duration(seconds: 60),
-
-        /// Auto-verification (sometimes in Pakistan)
         verificationCompleted: (PhoneAuthCredential credential) async {
-          print("✅ Auto verification completed!");
+          if (generation != _requestGeneration || _authCompleted) return;
+          _authCompleted = true;
           try {
-            await _auth.signInWithCredential(credential);
-            GetStorage().write("isLoggedIn", true);
-
+            final userCredential = await _auth.signInWithCredential(credential);
+            if (generation != _requestGeneration) return;
             isLoading.value = false;
-            Get.snackbar("Success", "Phone automatically verified!",
-                snackPosition: SnackPosition.TOP,
-                backgroundColor: Colors.green.shade100,
-                colorText: Colors.green.shade900);
-
-            Get.offAllNamed("/home");
-          } catch (e) {
-            print("❌ Auto verification error: $e");
-            isLoading.value = false;
+            await AuthFlowController.finishAuthentication(
+              credential: userCredential,
+              phone: fullPhone,
+              request: _request,
+              authStackDepth: Get.currentRoute == AppRoutes.otp ? 2 : 1,
+            );
+          } on FirebaseAuthException {
+            if (generation == _requestGeneration) {
+              _authCompleted = false;
+              isLoading.value = false;
+              _showError("Phone verification could not be completed.");
+            }
           }
         },
-
-        /// Verification Failed
         verificationFailed: (FirebaseAuthException e) {
+          if (generation != _requestGeneration) return;
           isLoading.value = false;
 
-          print("❌ Verification failed: ${e.code} - ${e.message}");
-
           String message = "Verification failed.";
-
           if (e.code == "invalid-phone-number") {
             message = "Invalid phone number format.";
           } else if (e.code == "quota-exceeded") {
@@ -162,49 +103,65 @@ class LoginController extends GetxController {
           } else if (e.code == "too-many-requests") {
             message = "Too many attempts. Try again later.";
           }
-
-          Get.snackbar("Error", message,
-              snackPosition: SnackPosition.BOTTOM,
-              backgroundColor: Colors.red.shade100,
-              colorText: Colors.red.shade900);
+          _showError(message);
         },
-
-        /// SMS sent → go to OTP screen
         codeSent: (String verificationId, int? resendToken) {
+          if (generation != _requestGeneration ||
+              _authCompleted ||
+              _otpRouteOpened) {
+            return;
+          }
+          _otpRouteOpened = true;
           isLoading.value = false;
+          Get.snackbar(
+            "OTP Sent",
+            "Check your SMS messages.",
+            snackPosition: SnackPosition.TOP,
+            backgroundColor: Colors.green.shade100,
+            colorText: Colors.green.shade900,
+            duration: const Duration(seconds: 3),
+          );
 
-          print("📩 OTP SENT! VerificationId: $verificationId");
-
-          Get.snackbar("OTP Sent", "Check your SMS box!",
-              snackPosition: SnackPosition.TOP,
-              backgroundColor: Colors.green.shade100,
-              colorText: Colors.green.shade900,
-              duration: const Duration(seconds: 3));
-
-          Get.toNamed("/otp", arguments: {
-            "verificationId": verificationId,
-            "phoneNumber": fullPhone,
-            "resendToken": resendToken,
-          });
+          Get.toNamed(
+            AppRoutes.otp,
+            arguments: {
+              "verificationId": verificationId,
+              "phoneNumber": fullPhone,
+              "resendToken": resendToken,
+              ...?_request?.toArguments(),
+            },
+          );
         },
-
-        /// Auto timeout after 60 seconds
-        codeAutoRetrievalTimeout: (String verificationId) {
-          print("⏳ Auto retrieval timeout: $verificationId");
-        },
+        codeAutoRetrievalTimeout: (_) {},
       );
-    } catch (e) {
+    } on FirebaseAuthException catch (error) {
+      if (generation != _requestGeneration) return;
       isLoading.value = false;
-      print("❌ Unexpected error: $e");
-      Get.snackbar("Error", "$e",
-          snackPosition: SnackPosition.BOTTOM,
-          backgroundColor: Colors.red.shade100,
-          colorText: Colors.red.shade900);
+      _showError(
+        error.code == 'network-request-failed'
+            ? 'Check your internet connection and try again.'
+            : 'Could not send a verification code. Try again.',
+      );
+    } catch (_) {
+      if (generation != _requestGeneration) return;
+      isLoading.value = false;
+      _showError('Could not send a verification code. Try again.');
     }
+  }
+
+  void _showError(String message) {
+    Get.snackbar(
+      "Error",
+      message,
+      snackPosition: SnackPosition.BOTTOM,
+      backgroundColor: Colors.red.shade100,
+      colorText: Colors.red.shade900,
+    );
   }
 
   @override
   void onClose() {
+    _requestGeneration++;
     phoneController.dispose();
     super.onClose();
   }

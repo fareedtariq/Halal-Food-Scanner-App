@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_svg/svg.dart';
 import 'package:get/get.dart';
 import '../controller/login_controller.dart';
+import 'phone_number_field.dart';
+import '../../../widgets/halal_lens_ui.dart';
 
 class LoginView extends StatelessWidget {
   const LoginView({super.key});
@@ -21,19 +21,19 @@ class LoginView extends StatelessWidget {
     double sh(double h) => h * screenHeight / baseHeight;
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: HalalLensColors.background,
       appBar: AppBar(
         title: Text(
-          "Halal Lens",
+          "HalalScans",
           style: TextStyle(
-            fontFamily: "Poppins",
+            fontFamily: "Plus Jakarta Sans",
             fontWeight: FontWeight.bold,
             fontSize: sw(20),
-            color: Colors.white,
+            color: HalalLensColors.textPrimary,
           ),
         ),
         centerTitle: true,
-        backgroundColor: const Color(0xFF2E8B57),
+        backgroundColor: HalalLensColors.background,
         elevation: 0,
       ),
       body: SafeArea(
@@ -41,7 +41,7 @@ class LoginView extends StatelessWidget {
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: sw(24)),
             child: Obx(
-                  () => Column(
+              () => Column(
                 children: [
                   SizedBox(height: sh(40)),
 
@@ -50,7 +50,7 @@ class LoginView extends StatelessWidget {
                     width: sw(100),
                     height: sw(100),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF2E8B57).withOpacity(0.1),
+                      color: HalalLensColors.gold.withOpacity(0.18),
                       shape: BoxShape.circle,
                     ),
                     child: Image.asset(
@@ -63,12 +63,12 @@ class LoginView extends StatelessWidget {
 
                   // Welcome Text
                   Text(
-                    "Welcome",
+                    "Sign in to continue",
                     style: TextStyle(
-                      fontFamily: "Poppins",
+                      fontFamily: "Plus Jakarta Sans",
                       fontWeight: FontWeight.bold,
-                      fontSize: sw(36),
-                      color: const Color(0xFF2E8B57),
+                      fontSize: sw(24),
+                      color: HalalLensColors.primary,
                     ),
                   ),
                   SizedBox(height: sh(12)),
@@ -78,9 +78,9 @@ class LoginView extends StatelessWidget {
                     "Verify your phone number to get started",
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontFamily: "Montserrat",
+                      fontFamily: "Plus Jakarta Sans",
                       fontSize: sw(15),
-                      color: const Color(0xFF757575),
+                      color: HalalLensColors.textSecondary,
                       height: 1.5,
                     ),
                   ),
@@ -91,9 +91,9 @@ class LoginView extends StatelessWidget {
                     "We'll send you a verification code",
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontFamily: "Montserrat",
+                      fontFamily: "Plus Jakarta Sans",
                       fontSize: sw(13),
-                      color: const Color(0xFF9E9E9E),
+                      color: HalalLensColors.textSecondary,
                     ),
                   ),
                   SizedBox(height: sh(48)),
@@ -101,123 +101,38 @@ class LoginView extends StatelessWidget {
                   // Phone Number Field with Country Code
                   Container(
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF5F5F5),
+                      color: HalalLensColors.surface,
                       border: Border.all(
-                        color: const Color(0xFFE0E0E0),
+                        color: HalalLensColors.border,
                         width: 1.5,
                       ),
                       borderRadius: BorderRadius.circular(sw(16)),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFF2E8B57).withOpacity(0.08),
+                          color: HalalLensColors.primary.withOpacity(0.08),
                           blurRadius: 10,
                           offset: const Offset(0, 4),
                         ),
                       ],
                     ),
-                    child: Row(
-                      children: [
-                        // Country Code Selector
-                        InkWell(
-                          onTap: controller.showCountryCodePicker,
-                          borderRadius: BorderRadius.only(
-                            topLeft: Radius.circular(sw(16)),
-                            bottomLeft: Radius.circular(sw(16)),
-                          ),
-                          child: Container(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: sw(14),
-                              vertical: sh(18),
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              border: Border(
-                                right: BorderSide(
-                                  color: const Color(0xFFE0E0E0),
-                                  width: 1.5,
-                                ),
-                              ),
-                              borderRadius: BorderRadius.only(
-                                topLeft: Radius.circular(sw(16)),
-                                bottomLeft: Radius.circular(sw(16)),
-                              ),
-                            ),
-                            child: Row(
-                              children: [
-                                Text(
-                                  controller.selectedCountryFlag.value,
-                                  style: TextStyle(fontSize: sw(26)),
-                                ),
-                                SizedBox(width: sw(6)),
-                                Text(
-                                  controller.selectedCountryCode.value,
-                                  style: TextStyle(
-                                    fontFamily: "Poppins",
-                                    fontSize: sw(16),
-                                    fontWeight: FontWeight.w600,
-                                    color: const Color(0xFF212121),
-                                  ),
-                                ),
-                                SizedBox(width: sw(4)),
-                                Icon(
-                                  Icons.arrow_drop_down,
-                                  size: sw(26),
-                                  color: const Color(0xFF2E8B57),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-
-                        // Phone Number Input
-                        Expanded(
-                          child: TextField(
-                            controller: controller.phoneController,
-                            keyboardType: TextInputType.phone,
-                            inputFormatters: [
-                              FilteringTextInputFormatter.digitsOnly,
-                              LengthLimitingTextInputFormatter(15),
-                            ],
-                            decoration: InputDecoration(
-                              hintText: "Enter Phone Number",
-                              hintStyle: TextStyle(
-                                fontFamily: "Montserrat",
-                                color: const Color(0xFFBDBDBD),
-                                fontSize: sw(15),
-                              ),
-                              border: InputBorder.none,
-                              contentPadding: EdgeInsets.symmetric(
-                                horizontal: sw(16),
-                                vertical: sh(18),
-                              ),
-                            ),
-                            style: TextStyle(
-                              fontFamily: "Poppins",
-                              fontSize: sw(17),
-                              fontWeight: FontWeight.w500,
-                              color: const Color(0xFF212121),
-                            ),
-                          ),
-                        ),
-                      ],
+                    child: PhoneNumberField(
+                      controller: controller.phoneController,
+                      onInputChanged: controller.onPhoneNumberChanged,
+                      scaleWidth: sw,
+                      scaleHeight: sh,
                     ),
                   ),
                   SizedBox(height: sh(40)),
 
                   // Send OTP Button
-                  controller.isLoading.value
-                      ? const CircularProgressIndicator(
-                    color: Color(0xFF2E8B57),
-                    strokeWidth: 3,
-                  )
-                      : Container(
+                  Container(
                     width: double.infinity,
                     height: sh(56),
                     decoration: BoxDecoration(
                       gradient: const LinearGradient(
                         colors: [
-                          Color(0xFF2E8B57),
-                          Color(0xFF26734A)
+                          HalalLensColors.primary,
+                          HalalLensColors.darkGreen,
                         ],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
@@ -225,30 +140,13 @@ class LoginView extends StatelessWidget {
                       borderRadius: BorderRadius.circular(sw(16)),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFF2E8B57)
-                              .withOpacity(0.3),
+                          color: HalalLensColors.primary.withOpacity(0.2),
                           blurRadius: 12,
                           offset: const Offset(0, 6),
                         ),
                       ],
                     ),
-                    child: ElevatedButton.icon(
-                      onPressed: controller.sendOTP,
-                      icon: Icon(
-                        Icons.phone_android,
-                        size: sw(22),
-                        color: Colors.white,
-                      ),
-                      label: Text(
-                        "Send OTP",
-                        style: TextStyle(
-                          fontFamily: "Poppins",
-                          fontWeight: FontWeight.bold,
-                          fontSize: sw(16),
-                          color: Colors.white,
-                          letterSpacing: 0.5,
-                        ),
-                      ),
+                    child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.transparent,
                         shadowColor: Colors.transparent,
@@ -256,45 +154,45 @@ class LoginView extends StatelessWidget {
                           borderRadius: BorderRadius.circular(sw(16)),
                         ),
                       ),
-                    ),
-                  ),
-                  SizedBox(height: sh(32)),
-
-                  // Already have account
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        "Already have an account? ",
-                        style: TextStyle(
-                          fontSize: sw(14),
-                          fontFamily: "Montserrat",
-                          color: const Color(0xFF757575),
-                        ),
-                      ),
-                      GestureDetector(
-                        onTap: () {
-                          Get.snackbar(
-                            "Info",
-                            "Soon.",
-                            snackPosition: SnackPosition.BOTTOM,
-                            backgroundColor:
-                            const Color(0xFF2E8B57).withOpacity(0.1),
-                            colorText: const Color(0xFF2E8B57),
-                          );
-                        },
-                        child: Text(
-                          "Login",
-                          style: TextStyle(
-                            fontSize: sw(14),
-                            fontFamily: "Montserrat",
-                            fontWeight: FontWeight.bold,
-                            color: const Color(0xFF2E8B57),
-                            decoration: TextDecoration.underline,
+                      onPressed: controller.isLoading.value
+                          ? null
+                          : controller.sendOTP,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          if (controller.isLoading.value) ...[
+                            SizedBox(
+                              width: sw(18),
+                              height: sw(18),
+                              child: const CircularProgressIndicator(
+                                color: Colors.white,
+                                strokeWidth: 2,
+                              ),
+                            ),
+                            SizedBox(width: sw(10)),
+                          ] else ...[
+                            Icon(
+                              Icons.phone_android,
+                              size: sw(22),
+                              color: Colors.white,
+                            ),
+                            SizedBox(width: sw(8)),
+                          ],
+                          Text(
+                            controller.isLoading.value
+                                ? "Sending OTP..."
+                                : "Send OTP",
+                            style: TextStyle(
+                              fontFamily: "Plus Jakarta Sans",
+                              fontWeight: FontWeight.bold,
+                              fontSize: sw(16),
+                              color: Colors.white,
+                              letterSpacing: 0.5,
+                            ),
                           ),
-                        ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                   SizedBox(height: sh(32)),
                 ],

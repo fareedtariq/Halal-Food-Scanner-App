@@ -2,10 +2,14 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:halal_scanner/features/authentication/models/user_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'auth_flow_controller.dart';
+import '../../../services/backend_api_service.dart';
+
 class ProfileController extends GetxController {
   final formKey = GlobalKey<FormState>();
 
@@ -29,19 +33,20 @@ class ProfileController extends GetxController {
   final cities = ["Karachi", "Lahore", "Islamabad", "Multan", "Rawalpindi"];
   final selectedCity = Rx<String?>(null);
 
-  @override
+  Object? _profileArguments;
+
   @override
   void onInit() {
     super.onInit();
+    _profileArguments = Get.arguments;
 
     // Auto-fill phone number and country code from OTP screen
-    if (Get.arguments != null) {
-      final args = Get.arguments!;
-      contactCtrl.text = args['phone'] ?? '';
-      selectedCountryCode.value = args['countryCode'] ?? '+92';
+    if (_profileArguments is Map) {
+      final args = _profileArguments as Map;
+      contactCtrl.text = args['phone']?.toString() ?? '';
+      selectedCountryCode.value = args['countryCode']?.toString() ?? '+92';
     }
   }
-
 
   Future<bool> requestPermissions(ImageSource source) async {
     if (Platform.isAndroid) {
@@ -52,7 +57,8 @@ class ProfileController extends GetxController {
           return false;
         }
       } else if (source == ImageSource.gallery) {
-        if (await Permission.photos.isRestricted || await Permission.photos.isDenied) {
+        if (await Permission.photos.isRestricted ||
+            await Permission.photos.isDenied) {
           final status = await Permission.photos.request();
           if (!status.isGranted) {
             showSnack("Permission Denied", "Gallery permission required");
@@ -106,8 +112,13 @@ class ProfileController extends GetxController {
   }
 
   Future<void> saveAndContinue() async {
-    if (!formKey.currentState!.validate() || selectedCity.value == null) {
-      showSnack("Error", "Please fill all required fields");
+    if (FirebaseAuth.instance.currentUser == null) {
+      showSnack("Sign in required", "Sign in to complete your profile");
+      return;
+    }
+
+    if (!formKey.currentState!.validate()) {
+      showSnack("Required field", "Enter your name to continue");
       return;
     }
 
@@ -115,13 +126,22 @@ class ProfileController extends GetxController {
 
     try {
       // 1. Create the user object
+      final name = firstNameCtrl.text.trim();
+      final city = cityCtrl.text.trim();
+      final savedProfile = await Get.find<BackendApiService>().saveProfile(
+        name: name,
+        city: city,
+      );
       final user = UserModel(
-        firstName: firstNameCtrl.text,
-        lastName: lastNameCtrl.text,
-        email: emailCtrl.text,
-        phone: contactCtrl.text,
-        country: countryCtrl.text,
-        city: selectedCity.value!,
+        firstName: savedProfile['name']?.toString() ?? name,
+        lastName: '',
+        email: FirebaseAuth.instance.currentUser?.email ?? '',
+        phone:
+            savedProfile['phone']?.toString() ??
+            FirebaseAuth.instance.currentUser?.phoneNumber ??
+            contactCtrl.text,
+        country: '',
+        city: savedProfile['city']?.toString() ?? city,
         imageBase64: base64Image.value.isEmpty ? null : base64Image.value,
       );
 
@@ -130,15 +150,23 @@ class ProfileController extends GetxController {
       String userJson = jsonEncode(user.toJson());
       await prefs.setString('user_profile', userJson);
 
-      // Optional: Set a flag that user is logged in
-      await prefs.setBool('is_logged_in', true);
-
       isLoading.value = false;
       showSnack("Success", "Profile saved successfully!");
 
-      // 3. Navigate to Home
-      Get.offAllNamed('/home');
-
+      final arguments = _profileArguments is Map
+          ? _profileArguments as Map
+          : const {};
+      final authStackDepth = arguments['authStackDepth'] is int
+          ? arguments['authStackDepth'] as int
+          : 1;
+      await AuthFlowController.completeProtectedAction(
+        request: AuthFlowController.requestFrom(arguments),
+        authStackDepth: authStackDepth,
+        completingProfile: true,
+      );
+    } on BackendApiException catch (error) {
+      isLoading.value = false;
+      showSnack("Profile not saved", error.message);
     } catch (e) {
       isLoading.value = false;
       showSnack("Error", "Failed to save profile: $e");

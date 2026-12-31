@@ -1,31 +1,35 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:get_storage/get_storage.dart' ;
+import 'package:get_storage/get_storage.dart';
+import 'services/app_config.dart';
+import 'services/backend_api_service.dart';
 import 'features/home/controller/home_controller.dart'; // Global state/logic
+import 'features/home/controller/history_controller.dart';
 import 'routes/app_routes.dart'; // Route definitions
+import 'widgets/halal_lens_ui.dart';
 
 /// --- 1. GLOBAL INITIALIZATION CLASS ---
 /// Handles all necessary asynchronous setup tasks before the app starts.
 class AppInitializer {
   /// Initializes required services (Firebase, GetStorage, etc.).
-  static Future<void> init() async {
+  static Future<String?> init() async {
     // Ensures Flutter is ready to call native code (essential for async plugins)
     WidgetsFlutterBinding.ensureInitialized();
 
     try {
+      await AppConfig.load();
       // 1. Initialize Firebase core services
-      await Firebase.initializeApp();
+      if (Firebase.apps.isEmpty) await Firebase.initializeApp();
       // 2. Initialize GetStorage for fast, persistent local data management
       await GetStorage.init();
 
       // Future setup steps (e.g., Crashlytics, Ad network init) would go here
       // print('✅ Application services initialized successfully.');
+      return null;
     } catch (e) {
-      // Use a proper logging system (e.g., logger, F-log) in a real app
-      // For now, fail fast and hard if core services cannot initialize
-      debugPrint('🚨 FATAL ERROR: Failed to initialize core services: $e');
-      // A production app might show an error screen or prompt a restart here
+      debugPrint('HalalScans service initialization failed: $e');
+      return 'HalalScans could not initialize required services. Check your connection and retry.';
     }
   }
 }
@@ -41,17 +45,111 @@ class GlobalBinding implements Bindings {
     // is cleaner for bootstrapping.
 
     // Registering the core application controller/service
+    Get.put<BackendApiService>(BackendApiService(), permanent: true);
     Get.put<HomeController>(HomeController(), permanent: true);
+    Get.put<HistoryController>(HistoryController(), permanent: true);
   }
 }
 
 /// --- 3. MAIN APPLICATION ENTRY POINT ---
 void main() async {
-  // 1. Execute all async setup
-  await AppInitializer.init();
+  final startupError = await AppInitializer.init();
+  runApp(AppBootstrap(startupError: startupError));
+}
 
-  // 2. Run the application
-  runApp(const HalalScansApp());
+class AppBootstrap extends StatefulWidget {
+  const AppBootstrap({super.key, required this.startupError});
+
+  final String? startupError;
+
+  @override
+  State<AppBootstrap> createState() => _AppBootstrapState();
+}
+
+class _AppBootstrapState extends State<AppBootstrap> {
+  late String? _startupError = widget.startupError;
+  bool _isRetrying = false;
+
+  Future<void> _retryInitialization() async {
+    setState(() => _isRetrying = true);
+    final error = await AppInitializer.init();
+    if (!mounted) return;
+    setState(() {
+      _startupError = error;
+      _isRetrying = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_startupError == null) return const HalalScansApp();
+
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'HalalScans',
+      theme: HalalLensTheme.light,
+      home: StartupFailureScreen(
+        message: _startupError!,
+        isRetrying: _isRetrying,
+        onRetry: _retryInitialization,
+      ),
+    );
+  }
+}
+
+class StartupFailureScreen extends StatelessWidget {
+  const StartupFailureScreen({
+    super.key,
+    required this.message,
+    required this.isRetrying,
+    required this.onRetry,
+  });
+
+  final String message;
+  final bool isRetrying;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(32),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.error_outline,
+                  size: 56,
+                  color: HalalLensColors.primary,
+                ),
+                const SizedBox(height: 20),
+                const Text(
+                  'Unable to start HalalScans',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 12),
+                Text(message, textAlign: TextAlign.center),
+                const SizedBox(height: 24),
+                ElevatedButton(
+                  onPressed: isRetrying ? null : onRetry,
+                  child: isRetrying
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Text('Retry'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// --- 4. ROOT WIDGET ---
@@ -63,7 +161,7 @@ class HalalScansApp extends StatelessWidget {
     return GetMaterialApp(
       // Configuration
       debugShowCheckedModeBanner: false,
-      title: 'Halal Scans',
+      title: 'HalalScans',
 
       // Routing
       initialRoute: AppRoutes.splash,
@@ -73,17 +171,7 @@ class HalalScansApp extends StatelessWidget {
       initialBinding: GlobalBinding(),
 
       // Theming
-      theme: ThemeData(
-        // Use a consistent color scheme
-        primarySwatch: Colors.green,
-        // Define standard typography
-        fontFamily: 'Poppins',
-        // Enable Material 3 design system features
-        useMaterial3: true,
-        // Consistent background color for all scaffold instances
-        scaffoldBackgroundColor: const Color(0xFFF8F9FA),
-        // Further theme details (AppBars, Buttons, Cards) would be defined here
-      ),
+      theme: HalalLensTheme.light,
     );
   }
 }
