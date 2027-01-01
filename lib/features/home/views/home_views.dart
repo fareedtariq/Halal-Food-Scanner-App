@@ -26,7 +26,7 @@ class HomeScreen extends StatelessWidget {
       child: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -141,7 +141,7 @@ class HomeScreen extends StatelessWidget {
       color: DesignTokens.background,
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
-    padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
+    padding: const EdgeInsets.fromLTRB(20, 23, 20, 0),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

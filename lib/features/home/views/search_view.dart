@@ -115,7 +115,7 @@ class SearchScreen extends StatelessWidget {
         hintText: 'Search by product name',
         hintStyle: const TextStyle(color: DesignTokens.mutedText),
         prefixIcon: const Padding(
-          padding: EdgeInsets.all(12),
+          padding: EdgeInsets.fromLTRB(18, 12, 7, 12),
           child: DesignIcon(
             'assets/design/icons/search.svg',
             size: 18,
