@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:openfoodfacts/openfoodfacts.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../controller/search_controller.dart' as c;
 
 class SearchScreen extends StatelessWidget {
@@ -113,6 +114,26 @@ class SearchScreen extends StatelessWidget {
                           borderSide: BorderSide.none
                       ),
                       contentPadding: EdgeInsets.symmetric(horizontal: sw(16), vertical: sw(14)),
+                    ),
+                  ),
+                  SizedBox(height: sw(10)),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton(
+                      onPressed: () async {
+                        final uri = Uri.https('world.openfoodfacts.org', '/');
+                        await launchUrl(uri, mode: LaunchMode.externalApplication);
+                      },
+                      style: TextButton.styleFrom(
+                        foregroundColor: Colors.green.shade700,
+                        padding: EdgeInsets.zero,
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      child: const Text(
+                        'Data by Open Food Facts under ODbL',
+                        style: TextStyle(fontSize: 12),
+                      ),
                     ),
                   ),
                 ],

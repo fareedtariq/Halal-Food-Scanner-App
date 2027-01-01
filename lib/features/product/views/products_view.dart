@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../home/views/home_views.dart';
 import '../controller/product_controller.dart';
 
@@ -256,6 +257,42 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                   color: Colors.grey.shade500,
                                 ),
                               ),
+                              if (controller.isLookupFromCache.value)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 10),
+                                  child: Text(
+                                    controller.isLookupDataStale.value
+                                        ? 'Showing cached data; refresh when online.'
+                                        : 'Showing recently cached data.',
+                                    style: TextStyle(
+                                      color: Colors.orange.shade800,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              const SizedBox(height: 10),
+                              TextButton.icon(
+                                onPressed: () => _openOpenFoodFacts(controller),
+                                icon: const Icon(Icons.open_in_new, size: 16),
+                                label: const Text(
+                                  'View source on Open Food Facts',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                style: TextButton.styleFrom(
+                                  foregroundColor: Colors.green.shade700,
+                                  padding: EdgeInsets.zero,
+                                ),
+                              ),
+                              Text(
+                                'Data: Open Food Facts, ODbL. Product images: CC-BY-SA.',
+                                style: TextStyle(
+                                  color: Colors.grey.shade500,
+                                  fontSize: 12,
+                                ),
+                              ),
                               const SizedBox(height: 24),
                               _buildNutriScoreCard(controller),
                               const SizedBox(height: 24),
@@ -314,6 +351,15 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   // =========================================================================
   // HELPER WIDGETS & BUILDERS
   // =========================================================================
+
+  Future<void> _openOpenFoodFacts(ProductController controller) async {
+    final barcode = controller.productData['code']?.toString() ??
+        controller.productData['barcode']?.toString() ??
+        '';
+    if (barcode.isEmpty) return;
+    final uri = Uri.https('world.openfoodfacts.org', '/product/$barcode');
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
 
   /// A helper widget to build the floating circular buttons at the top
   Widget _buildCircleButton({
@@ -887,6 +933,22 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           Text(
               "Product Not Found",
               style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.grey.shade600)
+          ),
+          const SizedBox(height: 12),
+          TextButton.icon(
+            onPressed: () async {
+              final uri = Uri.https(
+                'world.openfoodfacts.org',
+                '/cgi/product.pl',
+                {'type': 'edit', 'code': widget.barcode},
+              );
+              await launchUrl(
+                uri,
+                mode: LaunchMode.externalApplication,
+              );
+            },
+            icon: const Icon(Icons.add_circle_outline),
+            label: const Text('Add this product on Open Food Facts'),
           ),
         ],
       ),

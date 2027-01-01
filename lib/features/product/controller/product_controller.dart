@@ -14,6 +14,8 @@ class ProductController extends GetxController {
   var isLoading = true.obs;
   var isFavorite = false.obs;
   var lookupErrorMessage = ''.obs;
+  var isLookupFromCache = false.obs;
+  var isLookupDataStale = false.obs;
 
   // Variable to explain WHY a status was chosen (e.g. "Contains E120")
   var statusReason = "".obs;
@@ -25,6 +27,8 @@ class ProductController extends GetxController {
   }) async {
     isLoading.value = true;
     lookupErrorMessage.value = '';
+    isLookupFromCache.value = false;
+    isLookupDataStale.value = false;
     productData.clear();
     statusReason.value = '';
 
@@ -36,6 +40,8 @@ class ProductController extends GetxController {
         switch (result.outcome) {
           case ProductLookupOutcome.found:
           case ProductLookupOutcome.incomplete:
+            isLookupFromCache.value = result.isFromCache;
+            isLookupDataStale.value = result.isStale;
             await _setProduct(barcode, result.product!);
             break;
           case ProductLookupOutcome.notFound:
