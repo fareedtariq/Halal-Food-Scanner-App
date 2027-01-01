@@ -63,12 +63,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     return Stack(
       children: [
         ListView(
-          padding: const EdgeInsets.fromLTRB(20, 23, 20, 80),
+          padding: const EdgeInsets.fromLTRB(20, 19, 20, 80),
           children: [
             Row(
               children: [
                 const DesignBackButton(),
-                const SizedBox(width: 16),
+                const SizedBox(width: 12),
                 const Expanded(
                   child: Text(
                     'Product',
@@ -82,7 +82,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 _favoriteButton(),
               ],
             ),
-            const SizedBox(height: 26),
+            const SizedBox(height: 17),
             _productImage(),
             const SizedBox(height: 16),
             Text(
@@ -99,14 +99,14 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               alignment: Alignment.centerLeft,
               child: DesignStatusBadge(status: _controller.displayStatus),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 5),
             const Text(
               'Label not checked by us.',
               style: TextStyle(fontSize: 13, color: DesignTokens.mutedText),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 15),
             DesignCard(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -135,41 +135,43 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         Positioned(
           left: 20,
           right: 20,
-          bottom: 12,
+          bottom: 25,
           child: Obx(() {
             if (!_controller.isFavorite.value) return const SizedBox.shrink();
             return Semantics(
               liveRegion: true,
               child: Container(
-                height: 44,
-                padding: const EdgeInsets.symmetric(horizontal: 14),
+                height: 46,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
                 decoration: BoxDecoration(
                   color: DesignTokens.forest,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Row(
                   children: [
-                    const Expanded(
-                      child: Text(
-                        'Added to favorites.',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
+                    const Text(
+                      'Added to favorites.',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
+                    const SizedBox(width: 8),
                     TextButton(
                       onPressed: () => Get.to(() => const FavoritesScreen()),
                       style: TextButton.styleFrom(
                         foregroundColor: DesignTokens.gold,
                         padding: EdgeInsets.zero,
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
                       child: const Text(
                         'View all',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 14,
                           fontWeight: FontWeight.w700,
+                          decoration: TextDecoration.underline,
                         ),
                       ),
                     ),
@@ -244,7 +246,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         Row(
           children: [
             const DesignBackButton(),
-            const SizedBox(width: 16),
+            const SizedBox(width: 12),
             const Text(
               'Product',
               style: TextStyle(
