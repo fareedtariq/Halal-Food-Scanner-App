@@ -2,12 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:get_storage/get_storage.dart';
-import 'services/app_config.dart';
-import 'services/backend_api_service.dart';
 import 'features/home/controller/home_controller.dart'; // Global state/logic
-import 'features/home/controller/history_controller.dart';
 import 'routes/app_routes.dart'; // Route definitions
-import 'widgets/halal_lens_ui.dart';
 
 /// --- 1. GLOBAL INITIALIZATION CLASS ---
 /// Handles all necessary asynchronous setup tasks before the app starts.
@@ -18,7 +14,6 @@ class AppInitializer {
     WidgetsFlutterBinding.ensureInitialized();
 
     try {
-      await AppConfig.load();
       // 1. Initialize Firebase core services
       if (Firebase.apps.isEmpty) await Firebase.initializeApp();
       // 2. Initialize GetStorage for fast, persistent local data management
@@ -45,9 +40,7 @@ class GlobalBinding implements Bindings {
     // is cleaner for bootstrapping.
 
     // Registering the core application controller/service
-    Get.put<BackendApiService>(BackendApiService(), permanent: true);
     Get.put<HomeController>(HomeController(), permanent: true);
-    Get.put<HistoryController>(HistoryController(), permanent: true);
   }
 }
 
@@ -87,7 +80,12 @@ class _AppBootstrapState extends State<AppBootstrap> {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'HalalScans',
-      theme: HalalLensTheme.light,
+      theme: ThemeData(
+        primarySwatch: Colors.green,
+        fontFamily: 'Poppins',
+        useMaterial3: true,
+        scaffoldBackgroundColor: const Color(0xFFF8F9FA),
+      ),
       home: StartupFailureScreen(
         message: _startupError!,
         isRetrying: _isRetrying,
@@ -119,11 +117,7 @@ class StartupFailureScreen extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
-                  Icons.error_outline,
-                  size: 56,
-                  color: HalalLensColors.primary,
-                ),
+                const Icon(Icons.error_outline, size: 56, color: Colors.green),
                 const SizedBox(height: 20),
                 const Text(
                   'Unable to start HalalScans',
@@ -171,7 +165,12 @@ class HalalScansApp extends StatelessWidget {
       initialBinding: GlobalBinding(),
 
       // Theming
-      theme: HalalLensTheme.light,
+      theme: ThemeData(
+        primarySwatch: Colors.green,
+        fontFamily: 'Poppins',
+        useMaterial3: true,
+        scaffoldBackgroundColor: const Color(0xFFF8F9FA),
+      ),
     );
   }
 }

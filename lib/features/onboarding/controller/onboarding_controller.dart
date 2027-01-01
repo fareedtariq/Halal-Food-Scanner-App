@@ -5,8 +5,8 @@ import '../../../routes/app_routes.dart';
 
 class OnboardingController extends GetxController {
   var currentPage = 0.obs;
+  final isCompleting = false.obs;
   final PageController pageController = PageController();
-  bool _isCompleting = false;
 
   void onPageChanged(int index) {
     currentPage.value = index;
@@ -24,11 +24,20 @@ class OnboardingController extends GetxController {
   }
 
   Future<void> completeOnboarding() async {
-    if (_isCompleting) return;
-    _isCompleting = true;
-    final preferences = await SharedPreferences.getInstance();
-    await preferences.setBool('onboarding_complete', true);
-    Get.offAllNamed(AppRoutes.home);
+    if (isCompleting.value) return;
+    isCompleting.value = true;
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setBool('onboarding_complete', true);
+      Get.offAllNamed(AppRoutes.home);
+    } catch (_) {
+      isCompleting.value = false;
+      Get.snackbar(
+        'Could not save your choice',
+        'Please try again to continue.',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+    }
   }
 
   @override

@@ -32,21 +32,6 @@ migrate_working_dir/
 .pub/
 /build/
 /coverage/
-node_modules/
-
-# Local environment settings and Firebase Admin credentials
-.env
-.env.*
-!.env.example
-**/.env
-**/.env.*
-!**/.env.example
-**/*service-account*.json
-**/*service_account*.json
-**/*service*account*.json
-**/serviceAccount*.json
-**/firebase-adminsdk-*.json
-backend/firebase-service-account.json
 
 # Symbolication related
 app.*.symbols

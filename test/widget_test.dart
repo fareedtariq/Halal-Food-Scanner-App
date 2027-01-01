@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:intl_phone_number_input/intl_phone_number_input.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:halal_scanner/features/authentication/controller/auth_flow_controller.dart';
 import 'package:halal_scanner/features/authentication/controller/auth_flow_policy.dart';
 import 'package:halal_scanner/features/authentication/views/phone_number_field.dart';
 import 'package:halal_scanner/features/onboarding/controller/onboarding_controller.dart';
@@ -79,6 +80,18 @@ void main() {
       );
       expect(arguments['phone'], '+923001234567');
       expect(AuthFlowRequest.fromArguments(null), isNull);
+    });
+
+    test('prevents overlapping automatic and manual OTP attempts', () {
+      AuthFlowController.resetAuthenticationAttempt();
+
+      expect(AuthFlowController.beginAuthenticationAttempt(), isTrue);
+      expect(AuthFlowController.beginAuthenticationAttempt(), isFalse);
+
+      AuthFlowController.failAuthenticationAttempt();
+      expect(AuthFlowController.beginAuthenticationAttempt(), isTrue);
+
+      AuthFlowController.resetAuthenticationAttempt();
     });
 
     testWidgets('onboarding completion persists and opens guest Home', (

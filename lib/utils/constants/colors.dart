@@ -21,6 +21,7 @@ class FColors {
   static const Color buttonPrimary = Color(0xFFbd2c26);
   static const Color buttonSecondary = Color(0xFF6C757D);
   static const Color buttonDisabled = Color(0xFFC4C4C4);
+  static const Color buttonWhatsApp = Color(0xFF089F00);
 
   // -------------------------------------------------
   // Hailey Shades (Brand-specific shades)

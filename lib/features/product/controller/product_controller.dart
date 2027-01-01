@@ -5,8 +5,6 @@ import 'package:openfoodfacts/openfoodfacts.dart'; // Required for Product model
 import '../../home/controller/history_controller.dart';
 import '../../home/controller/home_controller.dart';
 import '../../../services/product_lookup_service.dart';
-import '../../../services/backend_api_service.dart';
-import '../../../services/product_classification.dart';
 import '../../authentication/controller/auth_flow_controller.dart';
 import '../../authentication/controller/auth_flow_policy.dart';
 
@@ -58,16 +56,7 @@ class ProductController extends GetxController {
   }
 
   Future<void> _setProduct(String barcode, Map<String, dynamic> product) async {
-    final classification = ProductClassifier.classify(
-      ingredients: _ingredientText(product),
-      labels: product['labels']?.toString() ?? '',
-    );
-    productData.value = {
-      ...product,
-      'barcode': barcode,
-      'classification': classification.key,
-    };
-    statusReason.value = classification.reason;
+    productData.value = {...product, 'barcode': barcode};
 
     try {
       final cleanProduct = Product(
@@ -77,60 +66,13 @@ class ProductController extends GetxController {
         imageFrontSmallUrl: product['image_front_small_url'] ?? '',
         nutriscore: product['nutriscore_grade'] ?? '',
       );
-      await Get.find<HistoryController>().addToHistory(
-        cleanProduct,
-        classification: classification.key,
-      );
+      await Get.put(HistoryController()).addToHistory(cleanProduct);
     } catch (error) {
-      _showErrorSnackbar(
-        'History unavailable',
-        'This scan could not be saved locally: $error',
-      );
+      print("⚠️ History Save Warning: $error");
     }
 
     await _addToRecentlyScanned();
-    if (FirebaseAuth.instance.currentUser != null) {
-      await _saveScanToAccount();
-      await _refreshFavoriteState();
-    } else {
-      isFavorite.value = false;
-    }
   }
-
-  String _ingredientText(Map<String, dynamic> product) {
-    final english = product['ingredients_text_en']?.toString().trim() ?? '';
-    return english.isNotEmpty
-        ? english
-        : product['ingredients_text']?.toString() ?? '';
-  }
-
-  Future<void> _saveScanToAccount() async {
-    try {
-      await Get.find<BackendApiService>().recordScan(_productSnapshot());
-    } on BackendApiException catch (error) {
-      _showErrorSnackbar('History sync unavailable', error.message);
-    }
-  }
-
-  Future<void> _refreshFavoriteState() async {
-    try {
-      final favorites = await Get.find<BackendApiService>().getFavorites();
-      isFavorite.value = favorites.any(
-        (favorite) => favorite['barcode']?.toString() == productData['barcode'],
-      );
-    } on BackendApiException catch (error) {
-      isFavorite.value = false;
-      _showErrorSnackbar('Favorites unavailable', error.message);
-    }
-  }
-
-  Map<String, dynamic> _productSnapshot() => {
-    'barcode': productData['barcode']?.toString() ?? '',
-    'productName': productData['product_name']?.toString() ?? 'Unknown product',
-    'brand': productData['brands']?.toString() ?? '',
-    'imageUrl': productImageUrl,
-    'classification': halalStatus,
-  };
 
   /// Add product to recently scanned list in HomeController
   Future<void> _addToRecentlyScanned() async {
@@ -151,13 +93,12 @@ class ProductController extends GetxController {
           'labels': productData['labels'] ?? '',
           'ingredients_text': ingredients,
           'image_url': productImageUrl,
-          'classification': halalStatus,
         };
 
         homeController.addScannedProduct(scannedProduct);
       }
     } catch (e) {
-      _showErrorSnackbar('Could not update recent scans', e.toString());
+      print('❌ Error adding to recently scanned: $e');
     }
   }
 
@@ -196,60 +137,17 @@ class ProductController extends GetxController {
 
   Future<void> toggleFavoriteAfterAuthentication() async {
     if (FirebaseAuth.instance.currentUser == null) return;
-    final wasFavorite = isFavorite.value;
-    try {
-      if (wasFavorite) {
-        await Get.find<BackendApiService>().removeFavorite(
-          productData['barcode']?.toString() ?? '',
-        );
-      } else {
-        await Get.find<BackendApiService>().saveFavorite(_productSnapshot());
-      }
-      isFavorite.value = !wasFavorite;
-      Get.snackbar(
-        isFavorite.value ? 'Saved to favorites' : 'Removed from favorites',
-        (productData['product_name'] ?? 'Product').toString(),
-        snackPosition: SnackPosition.BOTTOM,
-      );
-    } on BackendApiException catch (error) {
-      _showErrorSnackbar('Favorite not saved', error.message);
-    }
-  }
-
-  Future<bool> submitFeedback(String message) async {
-    final trimmedMessage = message.trim();
-    if (trimmedMessage.isEmpty) {
-      _showErrorSnackbar('Feedback required', 'Enter details about the issue.');
-      return false;
-    }
-    if (FirebaseAuth.instance.currentUser == null) {
-      AuthFlowController.requireAuthentication(
-        AuthFlowRequest(
-          action: ProtectedAction.feedback,
-          payload: {
-            'message': trimmedMessage,
-            'barcode': productData['barcode']?.toString() ?? '',
-          },
-        ),
-      );
-      return false;
-    }
-
-    try {
-      await Get.find<BackendApiService>().sendFeedback(
-        message: trimmedMessage,
-        barcode: productData['barcode']?.toString() ?? '',
-      );
-      Get.snackbar(
-        'Feedback submitted',
-        'Thank you. Your report is pending review.',
-        snackPosition: SnackPosition.BOTTOM,
-      );
-      return true;
-    } on BackendApiException catch (error) {
-      _showErrorSnackbar('Feedback not submitted', error.message);
-      return false;
-    }
+    isFavorite.value = !isFavorite.value;
+    Get.snackbar(
+      isFavorite.value ? "Added to Favorites" : "Removed from Favorites",
+      productData['product_name'] ?? 'Product',
+      backgroundColor: isFavorite.value ? Colors.red : Colors.grey,
+      colorText: Colors.white,
+      snackPosition: SnackPosition.BOTTOM,
+      duration: const Duration(seconds: 1),
+      margin: const EdgeInsets.all(16),
+      borderRadius: 12,
+    );
   }
 
   String get ingredients {
@@ -310,20 +208,113 @@ class ProductController extends GetxController {
 
   // --- HALAL STATUS LOGIC ---
   String get halalStatus {
-    final result = ProductClassifier.classify(
-      ingredients: ingredients == 'Not specified' ? '' : ingredients,
-      labels: labels,
-    );
-    statusReason.value = result.reason;
-    return result.key;
+    final labels = productData['labels']?.toString().toLowerCase() ?? '';
+    final ingText = ingredients.toLowerCase();
+
+    // Product labels are not independently verified as certification.
+    if (labels.contains('halal') ||
+        ingText.contains('halal') ||
+        ingText.contains('halal gelatin')) {
+      statusReason.value =
+          "Product data mentions halal, but certification is not independently verified";
+      return 'unknown';
+    }
+
+    // 2. HARAM
+    final List<String> haramKeywords = [
+      'pork',
+      'porcine',
+      'lard',
+      'bacon',
+      'ham',
+      'swine',
+      'gelatin (pork)',
+      'pork gelatin',
+      'porcine gelatin',
+      'alcohol',
+      'ethanol',
+      'wine',
+      'beer',
+      'rum',
+      'vodka',
+      'whiskey',
+      'brandy',
+      'liquor',
+      'cider',
+      'champagne',
+      'e120',
+      'carmine',
+      'cochineal',
+      'l-cysteine (e920)',
+      'e920',
+      'shellac',
+      'e904',
+    ];
+
+    for (var word in haramKeywords) {
+      if (ingText.contains(word)) {
+        statusReason.value =
+            "Contains Haram ingredient: ${word.capitalizeFirst}";
+        return 'haram';
+      }
+    }
+
+    // 3. MASHBOOH
+    final List<String> masboohKeywords = [
+      'gelatin',
+      'e441',
+      'rennet',
+      'pepsin',
+      'enzymes',
+      'mono- and diglycerides',
+      'monoglycerides',
+      'diglycerides',
+      'e471',
+      'glycerin',
+      'glycerol',
+      'e422',
+      'e542',
+      'whey',
+    ];
+
+    for (var word in masboohKeywords) {
+      if (ingText.contains(word)) {
+        if (ingText.contains('halal gelatin') ||
+            ingText.contains('fish gelatin')) {
+          statusReason.value = "Gelatin from Halal/Fish source";
+          return 'halal';
+        }
+        statusReason.value =
+            "Contains Doubtful ingredient: ${word.capitalizeFirst}";
+        return 'masbooh';
+      }
+    }
+
+    // Vegan or vegetarian labeling alone does not establish halal status.
+    if (labels.contains('vegan') ||
+        labels.contains('vegetarian') ||
+        ingText.contains('vegan')) {
+      statusReason.value =
+          "Vegan or vegetarian labeling alone does not confirm halal status";
+      return 'unknown';
+    }
+
+    // 5. DEFAULT
+    if (ingText.isNotEmpty && ingText != 'not specified') {
+      statusReason.value =
+          "Ingredients are listed, but this check cannot confirm halal status";
+      return 'unknown';
+    }
+
+    statusReason.value = "Ingredients missing or unclear";
+    return 'unknown';
   }
 
   Color get halalStatusColor {
     final status = halalStatus;
-    if (status == 'labelled_halal') return const Color(0xFF26714D);
+    if (status == 'halal') return const Color(0xFF2ECC71); // Green
     if (status == 'haram') return const Color(0xFFE74C3C); // Red
-    if (status == 'doubtful') return const Color(0xFFB77C17);
-    return const Color(0xFF51605B);
+    return const Color(0xFFF39C12); // Orange
   }
 
   // --- NUTRITION ---

@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
-import 'app_config.dart';
 
 enum ProductLookupOutcome { found, notFound, incomplete, failure }
 
@@ -38,19 +37,11 @@ class ProductLookupResult {
 
 class ProductLookupService {
   static const _requestTimeout = Duration(seconds: 10);
+  static const _userAgent = 'HalalScanner/1.0';
+
   final http.Client? _client;
-  final String? _contactEmail;
 
-  ProductLookupService({http.Client? client, String? contactEmail})
-    : _client = client,
-      _contactEmail = contactEmail;
-
-  String get userAgent {
-    final email = (_contactEmail ?? AppConfig.openFoodFactsContactEmail).trim();
-    return email.isEmpty
-        ? 'HalalScans/1.0'
-        : 'HalalScans/1.0 (contact: $email)';
-  }
+  ProductLookupService({http.Client? client}) : _client = client;
 
   Future<ProductLookupResult> lookup(String barcode) async {
     final normalizedBarcode = barcode.trim();
@@ -62,7 +53,7 @@ class ProductLookupService {
       'world.openfoodfacts.org',
       '/api/v2/product/${Uri.encodeComponent(normalizedBarcode)}.json',
     );
-    final headers = {'User-Agent': userAgent};
+    const headers = {'User-Agent': _userAgent};
 
     try {
       final client = _client;
@@ -78,11 +69,8 @@ class ProductLookupService {
         return const ProductLookupResult.notFound();
       }
       if (response.statusCode != 200) {
-        final message = response.statusCode == 429
-            ? 'Open Food Facts is rate limiting requests. Wait a moment and retry.'
-            : 'The product database returned HTTP ${response.statusCode}.';
         return ProductLookupResult.failure(
-          message,
+          'The product database returned HTTP ${response.statusCode}.',
           statusCode: response.statusCode,
         );
       }
