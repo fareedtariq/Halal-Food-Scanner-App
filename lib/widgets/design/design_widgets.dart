@@ -4,12 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../utils/constants/design_tokens.dart';
 
 class DesignIcon extends StatelessWidget {
-  const DesignIcon(
-    this.asset, {
-    super.key,
-    this.size = 24,
-    this.color,
-  });
+  const DesignIcon(this.asset, {super.key, this.size = 24, this.color});
 
   final String asset;
   final double size;
@@ -65,10 +60,7 @@ class DesignPrimaryButton extends StatelessWidget {
             )
           : Text(
               label,
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-              ),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
             ),
     ),
   );
@@ -84,7 +76,12 @@ class DesignBackButton extends StatelessWidget {
     tooltip: 'Back',
     onPressed: onPressed ?? () => Navigator.of(context).maybePop(),
     padding: EdgeInsets.zero,
-    constraints: const BoxConstraints.tightFor(width: 28, height: 36),
+    constraints: const BoxConstraints.tightFor(width: 40, height: 36),
+    style: IconButton.styleFrom(
+      minimumSize: const Size(40, 36),
+      padding: EdgeInsets.zero,
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    ),
     icon: const DesignIcon(
       'assets/design/icons/back.svg',
       size: 20,
@@ -94,11 +91,7 @@ class DesignBackButton extends StatelessWidget {
 }
 
 class DesignPageHeader extends StatelessWidget {
-  const DesignPageHeader({
-    super.key,
-    required this.title,
-    this.onBack,
-  });
+  const DesignPageHeader({super.key, required this.title, this.onBack});
 
   final String title;
   final VoidCallback? onBack;
@@ -107,12 +100,12 @@ class DesignPageHeader extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     children: [
       DesignBackButton(onPressed: onBack),
-      const SizedBox(width: 16),
+      const SizedBox(width: 12),
       Expanded(
         child: Text(
           title,
           style: const TextStyle(
-            fontSize: 18,
+            fontSize: 20,
             fontWeight: FontWeight.w700,
             color: DesignTokens.text,
           ),
@@ -138,7 +131,7 @@ class DesignCard extends StatelessWidget {
     padding: padding,
     decoration: BoxDecoration(
       color: DesignTokens.card,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(16),
     ),
     child: child,
   );
@@ -163,16 +156,9 @@ class DesignStatusBadge extends StatelessWidget {
         const Color(0xFF8A5D00),
         DesignTokens.doubtful,
       ),
-      final value when value.contains('halal') || value.contains('certified') => (
-        'Labelled halal',
-        const Color(0xFF17633D),
-        DesignTokens.labeledHalal,
-      ),
-      _ => (
-        'Not verified',
-        DesignTokens.mutedText,
-        DesignTokens.notVerified,
-      ),
+      final value when value.contains('halal') || value.contains('certified') =>
+        ('Labelled halal', const Color(0xFF17633D), DesignTokens.labeledHalal),
+      _ => ('Not verified', DesignTokens.mutedText, DesignTokens.notVerified),
     };
 
     return Container(
@@ -184,7 +170,7 @@ class DesignStatusBadge extends StatelessWidget {
       child: Text(
         label,
         style: TextStyle(
-          fontSize: 10,
+          fontSize: 12,
           fontWeight: FontWeight.w700,
           color: color,
         ),
@@ -211,132 +197,6 @@ class DesignTextField extends StatelessWidget {
     this.focusNode,
     this.textInputAction,
     this.readOnly = false,
-  });
-
-  class DesignBottomNavigation extends StatelessWidget {
-    const DesignBottomNavigation({
-      super.key,
-      required this.onHome,
-      required this.onScan,
-      required this.onHistory,
-      this.historySelected = false,
-    });
-
-    final VoidCallback onHome;
-    final VoidCallback onScan;
-    final VoidCallback onHistory;
-    final bool historySelected;
-
-    @override
-    Widget build(BuildContext context) {
-      final bottomInset = MediaQuery.paddingOf(context).bottom;
-      return Container(
-        height: 96,
-        padding: EdgeInsets.only(bottom: bottomInset),
-        decoration: const BoxDecoration(
-          color: DesignTokens.card,
-          border: Border(top: BorderSide(color: Color(0xFFDCE3DE))),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: _NavItem(
-                asset: 'assets/design/icons/home.svg',
-                label: 'Home',
-                selected: !historySelected,
-                onPressed: onHome,
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: SizedBox(
-                width: 214,
-                height: 60,
-                child: ElevatedButton(
-                  onPressed: onScan,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: DesignTokens.gold,
-                    foregroundColor: DesignTokens.forest,
-                    elevation: 0,
-                    shape: const StadiumBorder(),
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                  ),
-                  child: const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      DesignIcon(
-                        'assets/design/icons/scan-medium.svg',
-                        size: 20,
-                        color: DesignTokens.forest,
-                      ),
-                      SizedBox(width: 10),
-                      Text(
-                        'Scan barcode',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            Expanded(
-              child: _NavItem(
-                asset: 'assets/design/icons/history.svg',
-                label: 'History',
-                selected: historySelected,
-                onPressed: onHistory,
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-  }
-
-  class _NavItem extends StatelessWidget {
-    const _NavItem({
-      required this.asset,
-      required this.label,
-      required this.selected,
-      required this.onPressed,
-    });
-
-    final String asset;
-    final String label;
-    final bool selected;
-    final VoidCallback onPressed;
-
-    @override
-    Widget build(BuildContext context) => Semantics(
-      button: true,
-      selected: selected,
-      label: label,
-      child: InkWell(
-        onTap: onPressed,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            DesignIcon(
-              asset,
-              size: 20,
-              color: selected ? DesignTokens.forest : DesignTokens.mutedText,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
-                color: selected ? DesignTokens.forest : DesignTokens.mutedText,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
   });
 
   final TextEditingController? controller;
@@ -387,6 +247,132 @@ class DesignTextField extends StatelessWidget {
         borderSide: const BorderSide(color: DesignTokens.forest, width: 1.5),
       ),
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+    ),
+  );
+}
+
+class DesignBottomNavigation extends StatelessWidget {
+  const DesignBottomNavigation({
+    super.key,
+    required this.onHome,
+    required this.onScan,
+    required this.onHistory,
+    this.historySelected = false,
+  });
+
+  final VoidCallback onHome;
+  final VoidCallback onScan;
+  final VoidCallback onHistory;
+  final bool historySelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    return Container(
+      height: 96,
+      padding: EdgeInsets.only(bottom: bottomInset),
+      decoration: const BoxDecoration(
+        color: DesignTokens.card,
+        border: Border(top: BorderSide(color: Color(0xFFDCE3DE))),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _NavItem(
+              asset: 'assets/design/icons/home.svg',
+              label: 'Home',
+              selected: !historySelected,
+              onPressed: onHome,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: SizedBox(
+              width: 214,
+              height: 60,
+              child: ElevatedButton(
+                onPressed: onScan,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: DesignTokens.gold,
+                  foregroundColor: DesignTokens.forest,
+                  elevation: 0,
+                  shape: const StadiumBorder(),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                ),
+                child: const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    DesignIcon(
+                      'assets/design/icons/scan-medium.svg',
+                      size: 20,
+                      color: DesignTokens.forest,
+                    ),
+                    SizedBox(width: 10),
+                    Text(
+                      'Scan barcode',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: _NavItem(
+              asset: 'assets/design/icons/history.svg',
+              label: 'History',
+              selected: historySelected,
+              onPressed: onHistory,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NavItem extends StatelessWidget {
+  const _NavItem({
+    required this.asset,
+    required this.label,
+    required this.selected,
+    required this.onPressed,
+  });
+
+  final String asset;
+  final String label;
+  final bool selected;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: selected,
+    label: label,
+    child: InkWell(
+      onTap: onPressed,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          DesignIcon(
+            asset,
+            size: 20,
+            color: selected ? DesignTokens.forest : DesignTokens.mutedText,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
+              color: selected ? DesignTokens.forest : DesignTokens.mutedText,
+            ),
+          ),
+        ],
+      ),
     ),
   );
 }
