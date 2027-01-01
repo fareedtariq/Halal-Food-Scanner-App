@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import '../../../utils/constants/design_tokens.dart';
+import '../../../widgets/design/design_widgets.dart';
 import '../controller/otp_controller.dart';
-import '../../../utils/constants/colors.dart';
 
 class OtpView extends StatelessWidget {
   const OtpView({super.key});
@@ -10,257 +11,183 @@ class OtpView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final controller = Get.put(OtpController());
-
-    final screenWidth = MediaQuery.of(context).size.width;
-    final screenHeight = MediaQuery.of(context).size.height;
-
-    const baseWidth = 440.0;
-    const baseHeight = 956.0;
-
-    double sw(double w) => w * screenWidth / baseWidth;
-    double sh(double h) => h * screenHeight / baseHeight;
-
-    return Scaffold(
-      backgroundColor: FColors.grey100,
-      appBar: AppBar(
-        title: Text(
-          "Verify OTP",
-          style: TextStyle(
-            fontFamily: "Poppins",
-            fontWeight: FontWeight.bold,
-            fontSize: sw(20),
-            color: FColors.grey800,
-          ),
-        ),
-        centerTitle: true,
-        backgroundColor: FColors.grey100,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: FColors.grey800),
-          onPressed: () => Get.back(),
-        ),
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: sw(24)),
-            child: Obx(
-              () => Column(
-                children: [
-                  SizedBox(height: sh(40)),
-
-                  // OTP Icon
-                  Container(
-                    width: sw(100),
-                    height: sw(100),
-                    decoration: BoxDecoration(
-                      color: FColors.primaryColor.withValues(alpha: 0.18),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.message,
-                      size: sw(50),
-                      color: FColors.secondaryColor,
-                    ),
-                  ),
-                  SizedBox(height: sh(32)),
-
-                  // Title
-                  Text(
-                    "Verification Code",
-                    style: TextStyle(
-                      fontFamily: "Poppins",
-                      fontWeight: FontWeight.bold,
-                      fontSize: sw(28),
-                      color: FColors.secondaryColor,
-                    ),
-                  ),
-                  SizedBox(height: sh(12)),
-
-                  // Subtitle
-                  Text(
-                    "We've sent a code to",
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontFamily: "Montserrat",
-                      fontSize: sw(15),
-                      color: FColors.grey600,
-                    ),
-                  ),
-                  SizedBox(height: sh(8)),
-
-                  // Phone Number
-                  Text(
-                    controller.phone,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontFamily: "Poppins",
-                      fontSize: sw(16),
-                      fontWeight: FontWeight.bold,
-                      color: FColors.grey800,
-                    ),
-                  ),
-                  SizedBox(height: sh(8)),
-
-                  // Method Info
-                  Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: sw(16),
-                      vertical: sh(8),
-                    ),
-                    decoration: BoxDecoration(
-                      color: FColors.secondaryColor.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(sw(20)),
-                    ),
-                    child: Text(
-                      "via SMS",
-                      style: TextStyle(
-                        fontFamily: "Poppins",
-                        fontSize: sw(12),
-                        color: FColors.secondaryColor,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  SizedBox(height: sh(48)),
-
-                  // OTP Input Fields (6 digits)
-                  AutofillGroup(
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                      children: List.generate(
-                        6,
-                        (index) => SizedBox(
-                          width: sw(48),
-                          height: sh(60),
-                          child: Semantics(
-                            label: 'Verification code digit ${index + 1}',
-                            textField: true,
-                            child: TextField(
-                              controller: controller.otpControllers[index],
-                              focusNode: controller.focusNodes[index],
-                              textAlign: TextAlign.center,
-                              keyboardType: TextInputType.number,
-                              textInputAction: index == 5
-                                  ? TextInputAction.done
-                                  : TextInputAction.next,
-                              autofillHints: const [AutofillHints.oneTimeCode],
-                              maxLength: 6,
-                              inputFormatters: [
-                                FilteringTextInputFormatter.digitsOnly,
-                                LengthLimitingTextInputFormatter(6),
-                              ],
-                              decoration: InputDecoration(
-                                counterText: "",
-                                enabledBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(sw(12)),
-                                  borderSide: const BorderSide(
-                                    color: FColors.grey300,
-                                    width: 1.5,
-                                  ),
-                                ),
-                                focusedBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(sw(12)),
-                                  borderSide: const BorderSide(
-                                    color: FColors.primaryColor,
-                                    width: 2,
-                                  ),
-                                ),
-                                filled: true,
-                                fillColor: FColors.white,
-                              ),
-                              style: TextStyle(
-                                fontFamily: "Poppins",
-                                fontSize: sw(20),
-                                fontWeight: FontWeight.bold,
-                                color: FColors.grey800,
-                              ),
-                              onChanged: (value) =>
-                                  controller.onOtpChanged(value, index),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-
-                  SizedBox(height: sh(40)),
-
-                  // Verify Button
-                  controller.isLoading.value
-                      ? const CircularProgressIndicator(
-                          color: FColors.secondaryColor,
-                          strokeWidth: 3,
-                        )
-                      : SizedBox(
-                          width: double.infinity,
-                          height: sh(56),
-                          child: ElevatedButton(
-                            onPressed: controller.verifyOTP,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: FColors.secondaryColor,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(sw(16)),
-                              ),
-                            ),
-                            child: Text(
-                              "Verify & Continue",
-                              style: TextStyle(
-                                fontFamily: "Poppins",
-                                fontWeight: FontWeight.bold,
-                                fontSize: sw(18),
-                                color: Colors.white,
-                                letterSpacing: 0.5,
-                              ),
-                            ),
-                          ),
-                        ),
-                  SizedBox(height: sh(24)),
-
-                  // Resend Code
-                  Obx(
-                    () => Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          "Didn't receive the code? ",
-                          style: TextStyle(
-                            fontSize: sw(14),
-                            fontFamily: "Montserrat",
-                            color: FColors.grey600,
-                          ),
-                        ),
-                        GestureDetector(
-                          onTap: controller.canResend.value
-                              ? controller.resendOTP
-                              : null,
-                          child: Text(
-                            controller.canResend.value
-                                ? "Resend"
-                                : "Resend in ${controller.resendTimer.value}s",
-                            style: TextStyle(
-                              fontSize: sw(14),
-                              fontFamily: "Poppins",
-                              fontWeight: FontWeight.bold,
-                              color: controller.canResend.value
-                                  ? FColors.secondaryColor
-                                  : FColors.grey600,
-                              decoration: controller.canResend.value
-                                  ? TextDecoration.underline
-                                  : TextDecoration.none,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  SizedBox(height: sh(32)),
-                ],
-              ),
-            ),
-          ),
-        ),
+    return Obx(
+      () => OtpEntryContent(
+        phone: _maskPhone(controller.phone),
+        otpController: controller.otpController,
+        otpFocusNode: controller.otpFocusNode,
+        isLoading: controller.isLoading.value,
+        canResend: controller.canResend.value,
+        resendSeconds: controller.resendTimer.value,
+        onChanged: controller.onOtpChanged,
+        onVerify: controller.verifyOTP,
+        onResend: controller.resendOTP,
       ),
     );
   }
+
+  static String _maskPhone(String phone) {
+    final digits = phone.replaceAll(RegExp(r'\D'), '');
+    if (digits.length <= 4) return phone;
+    final prefixLength = digits.length - 10;
+    if (prefixLength <= 0) {
+      return '••• ••• ${digits.substring(digits.length - 4)}';
+    }
+    return '+${digits.substring(0, prefixLength)} ••• ••• ${digits.substring(digits.length - 4)}';
+  }
+}
+
+class OtpEntryContent extends StatelessWidget {
+  const OtpEntryContent({
+    super.key,
+    required this.phone,
+    required this.otpController,
+    required this.otpFocusNode,
+    required this.isLoading,
+    required this.canResend,
+    required this.resendSeconds,
+    required this.onChanged,
+    required this.onVerify,
+    required this.onResend,
+    this.onBack,
+  });
+
+  final String phone;
+  final TextEditingController otpController;
+  final FocusNode otpFocusNode;
+  final bool isLoading;
+  final bool canResend;
+  final int resendSeconds;
+  final ValueChanged<String> onChanged;
+  final VoidCallback onVerify;
+  final VoidCallback onResend;
+  final VoidCallback? onBack;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: DesignTokens.background,
+    body: SafeArea(
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 23, 20, 0),
+            child: Row(children: [DesignBackButton(onPressed: onBack)]),
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 26, 20, 24),
+              children: [
+                const Text(
+                  'Enter the code',
+                  style: TextStyle(
+                    fontSize: 24,
+                    height: 1.2,
+                    fontWeight: FontWeight.w700,
+                    color: DesignTokens.text,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Sent by SMS to $phone.',
+                  style: const TextStyle(
+                    fontSize: 14,
+                    height: 1.4,
+                    color: DesignTokens.mutedText,
+                  ),
+                ),
+                const SizedBox(height: 28),
+                const Text(
+                  '6-digit code',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: DesignTokens.text,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Semantics(
+                  label: '6-digit verification code',
+                  textField: true,
+                  child: TextField(
+                    controller: otpController,
+                    focusNode: otpFocusNode,
+                    keyboardType: TextInputType.number,
+                    textInputAction: TextInputAction.done,
+                    autofillHints: const [AutofillHints.oneTimeCode],
+                    maxLength: 6,
+                    obscureText: true,
+                    obscuringCharacter: '•',
+                    inputFormatters: [
+                      FilteringTextInputFormatter.digitsOnly,
+                      LengthLimitingTextInputFormatter(6),
+                    ],
+                    onChanged: onChanged,
+                    onSubmitted: (_) => onVerify(),
+                    style: const TextStyle(
+                      fontSize: 16,
+                      letterSpacing: 4,
+                      color: DesignTokens.text,
+                    ),
+                    decoration: InputDecoration(
+                      hintText: '••••••',
+                      counterText: '',
+                      filled: true,
+                      fillColor: DesignTokens.card,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 14,
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: Color(0xFFB7C4BF)),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(
+                          color: DesignTokens.forest,
+                          width: 1.5,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                canResend
+                    ? TextButton(
+                        onPressed: isLoading ? null : onResend,
+                        style: TextButton.styleFrom(
+                          alignment: Alignment.centerLeft,
+                          padding: EdgeInsets.zero,
+                          foregroundColor: DesignTokens.forest,
+                        ),
+                        child: const Text(
+                          'Resend code',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      )
+                    : Text(
+                        'Resend code in 0:${resendSeconds.toString().padLeft(2, '0')}',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: DesignTokens.mutedText,
+                        ),
+                      ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+            child: DesignPrimaryButton(
+              label: 'Verify',
+              loading: isLoading,
+              onPressed: isLoading ? null : onVerify,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }

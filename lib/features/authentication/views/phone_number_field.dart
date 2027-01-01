@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl_phone_number_input/intl_phone_number_input.dart';
-import '../../../utils/constants/colors.dart';
+import '../../../utils/constants/design_tokens.dart';
 
 class PhoneNumberField extends StatelessWidget {
   const PhoneNumberField({
@@ -39,26 +39,23 @@ class PhoneNumberField extends StatelessWidget {
         autoValidateMode: AutovalidateMode.disabled,
         autofillHints: const [AutofillHints.telephoneNumber],
         selectorTextStyle: TextStyle(
-          fontFamily: 'Poppins',
           fontSize: scaleWidth(16),
           fontWeight: FontWeight.w600,
-          color: FColors.grey800,
+          color: DesignTokens.text,
         ),
         textStyle: TextStyle(
-          fontFamily: 'Poppins',
           fontSize: scaleWidth(17),
           fontWeight: FontWeight.w500,
-          color: FColors.grey800,
+          color: DesignTokens.text,
         ),
-        hintText: 'Enter phone number',
+        hintText: '300 1234567',
         inputBorder: InputBorder.none,
         inputDecoration: InputDecoration(
           labelText: 'Phone number',
           floatingLabelBehavior: FloatingLabelBehavior.always,
-          hintText: 'Enter phone number',
+          hintText: '300 1234567',
           hintStyle: TextStyle(
-            fontFamily: 'Poppins',
-            color: FColors.grey600,
+            color: DesignTokens.mutedText,
             fontSize: scaleWidth(15),
           ),
           border: InputBorder.none,

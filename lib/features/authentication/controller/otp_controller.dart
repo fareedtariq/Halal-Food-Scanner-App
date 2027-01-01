@@ -16,11 +16,8 @@ class OtpController extends GetxController {
   AuthFlowRequest? _request;
 
   final FirebaseAuth _auth = FirebaseAuth.instance;
-  final List<TextEditingController> otpControllers = List.generate(
-    6,
-    (_) => TextEditingController(),
-  );
-  final List<FocusNode> focusNodes = List.generate(6, (_) => FocusNode());
+  final TextEditingController otpController = TextEditingController();
+  final FocusNode otpFocusNode = FocusNode();
 
   Timer? _timer;
   bool _authenticationCompleted = false;
@@ -75,48 +72,20 @@ class OtpController extends GetxController {
     });
   }
 
-  void onOtpChanged(String value, int index) {
-    final enteredDigits = value.replaceAll(RegExp(r'\D'), '');
-    if (enteredDigits.length > 1) {
-      final digits = AuthFlowPolicy.splitOtpDigits(enteredDigits);
-      for (
-        var digitIndex = 0;
-        digitIndex < otpControllers.length;
-        digitIndex++
-      ) {
-        final digit = digits[digitIndex];
-        otpControllers[digitIndex].value = TextEditingValue(
-          text: digit,
-          selection: TextSelection.collapsed(offset: digit.length),
-        );
-      }
-
-      if (isOtpComplete()) {
-        focusNodes.last.requestFocus();
-        verifyOTP();
-      } else {
-        final nextIndex = otpControllers.indexWhere(
-          (controller) => controller.text.isEmpty,
-        );
-        if (nextIndex >= 0) focusNodes[nextIndex].requestFocus();
-      }
-      return;
+  void onOtpChanged(String value) {
+    final digits = AuthFlowPolicy.splitOtpDigits(value).join();
+    if (digits != value) {
+      otpController.value = TextEditingValue(
+        text: digits,
+        selection: TextSelection.collapsed(offset: digits.length),
+      );
     }
-
-    if (enteredDigits.isNotEmpty && index < 5) {
-      focusNodes[index + 1].requestFocus();
-    } else if (enteredDigits.isEmpty && index > 0) {
-      focusNodes[index - 1].requestFocus();
-    }
-
-    if (index == otpControllers.length - 1 && isOtpComplete()) verifyOTP();
+    if (isOtpComplete()) verifyOTP();
   }
 
-  bool isOtpComplete() =>
-      otpControllers.every((controller) => controller.text.length == 1);
+  bool isOtpComplete() => RegExp(r'^\d{6}$').hasMatch(otpController.text);
 
-  String getOtpCode() =>
-      otpControllers.map((controller) => controller.text).join();
+  String getOtpCode() => otpController.text;
 
   Future<void> verifyOTP() async {
     if (isLoading.value || _authenticationCompleted) return;
@@ -146,7 +115,7 @@ class OtpController extends GetxController {
         _ => 'Verification failed. Check the code or request a new one.',
       };
       _showError(message);
-      focusNodes.first.requestFocus();
+      otpFocusNode.requestFocus();
     } catch (_) {
       AuthFlowController.failAuthenticationAttempt();
       isLoading.value = false;
@@ -209,10 +178,8 @@ class OtpController extends GetxController {
           verificationId = newVerificationId;
           resendToken = newResendToken;
           isLoading.value = false;
-          for (final controller in otpControllers) {
-            controller.clear();
-          }
-          focusNodes.first.requestFocus();
+          otpController.clear();
+          otpFocusNode.requestFocus();
           startResendTimer();
           Get.snackbar(
             'OTP Resent',
@@ -252,12 +219,8 @@ class OtpController extends GetxController {
   @override
   void onClose() {
     _timer?.cancel();
-    for (final controller in otpControllers) {
-      controller.dispose();
-    }
-    for (final focusNode in focusNodes) {
-      focusNode.dispose();
-    }
+    otpController.dispose();
+    otpFocusNode.dispose();
     super.onClose();
   }
 }

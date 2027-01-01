@@ -86,8 +86,11 @@ class AuthFlowController {
           snackPosition: SnackPosition.BOTTOM,
         );
         break;
+      case ProtectedAction.favorites:
+        Get.toNamed(AppRoutes.favorites);
+        break;
       case ProtectedAction.account:
-        Get.toNamed(AppRoutes.account);
+        Get.offNamed(AppRoutes.account);
         break;
       case null:
         break;

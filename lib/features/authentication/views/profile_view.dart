@@ -1,116 +1,170 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../../utils/constants/design_tokens.dart';
+import '../../../widgets/design/design_widgets.dart';
+import '../controller/auth_flow_policy.dart';
 import '../controller/profile_controller.dart';
-import '../../../utils/constants/colors.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final controller = Get.put(ProfileController());
-    return Scaffold(
-      appBar: AppBar(title: const Text('Complete your profile')),
-      body: SafeArea(
-        child: Form(
-          key: controller.formKey,
-          child: ListView(
-            padding: const EdgeInsets.all(24),
-            children: [
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: FColors.white,
-                  borderRadius: BorderRadius.circular(22),
-                  border: Border.all(color: FColors.grey300),
-                ),
-                child: const Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(
-                      Icons.person_outline_rounded,
-                      color: FColors.primaryColor,
-                      size: 32,
+  Widget build(BuildContext context) =>
+      ProfileSetupContent(controller: Get.put(ProfileController()));
+}
+
+class ProfileSetupContent extends StatelessWidget {
+  const ProfileSetupContent({
+    super.key,
+    required this.controller,
+    this.onBack,
+    this.authRequest,
+  });
+
+  final ProfileController controller;
+  final VoidCallback? onBack;
+  final AuthFlowRequest? authRequest;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: DesignTokens.background,
+    body: SafeArea(
+      child: Form(
+        key: controller.formKey,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 23, 20, 0),
+              child: Row(children: [DesignBackButton(onPressed: onBack)]),
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(20, 26, 20, 24),
+                children: [
+                  const Text(
+                    'Set up your profile',
+                    style: TextStyle(
+                      fontSize: 26,
+                      height: 1.2,
+                      fontWeight: FontWeight.w700,
+                      color: DesignTokens.text,
                     ),
-                    SizedBox(height: 12),
-                    Text(
-                      'One last step',
-                      style: TextStyle(
-                        color: FColors.grey800,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w700,
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Just two details. New users only.',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: DesignTokens.mutedText,
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  const Text(
+                    'Your name',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: DesignTokens.text,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  TextFormField(
+                    controller: controller.firstNameCtrl,
+                    textCapitalization: TextCapitalization.words,
+                    textInputAction: TextInputAction.next,
+                    decoration: _fieldDecoration('Full name'),
+                    validator: (value) => value == null || value.trim().isEmpty
+                        ? 'Enter your name'
+                        : null,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      color: DesignTokens.text,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  const Text(
+                    'City (optional)',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: DesignTokens.text,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  TextFormField(
+                    controller: controller.cityCtrl,
+                    textCapitalization: TextCapitalization.words,
+                    textInputAction: TextInputAction.done,
+                    decoration: _fieldDecoration('Type your city'),
+                    style: const TextStyle(
+                      fontSize: 15,
+                      color: DesignTokens.text,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Obx(
+                    () => Semantics(
+                      button: true,
+                      label: 'Use my current location',
+                      child: TextButton(
+                        onPressed: controller.isUsingLocation.value
+                            ? null
+                            : controller.useCurrentLocation,
+                        style: TextButton.styleFrom(
+                          alignment: Alignment.centerLeft,
+                          padding: EdgeInsets.zero,
+                          foregroundColor: DesignTokens.forest,
+                        ),
+                        child: Text(
+                          controller.isUsingLocation.value
+                              ? 'Getting your location…'
+                              : 'Use my current location',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       ),
                     ),
-                    SizedBox(height: 6),
-                    Text(
-                      'Add your name to complete your profile. City is optional.',
-                      style: TextStyle(color: FColors.grey600, height: 1.4),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 24),
-              TextFormField(
-                controller: controller.firstNameCtrl,
-                textCapitalization: TextCapitalization.words,
-                textInputAction: TextInputAction.next,
-                decoration: const InputDecoration(
-                  labelText: 'Name',
-                  prefixIcon: Icon(Icons.person_outline_rounded),
-                ),
-                validator: (value) => value == null || value.trim().isEmpty
-                    ? 'Name is required'
-                    : null,
-              ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: controller.contactCtrl,
-                readOnly: true,
-                decoration: const InputDecoration(
-                  labelText: 'Phone number',
-                  prefixIcon: Icon(Icons.phone_outlined),
-                ),
-              ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: controller.cityCtrl,
-                textCapitalization: TextCapitalization.words,
-                textInputAction: TextInputAction.done,
-                decoration: const InputDecoration(
-                  labelText: 'City (optional)',
-                  prefixIcon: Icon(Icons.location_city_outlined),
-                ),
-              ),
-              const SizedBox(height: 28),
-              Obx(
-                () => FilledButton(
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+              child: Obx(
+                () => DesignPrimaryButton(
+                  label:
+                      (authRequest ?? controller.authRequest)?.action ==
+                          ProtectedAction.favorite
+                      ? 'Save and add favorite'
+                      : 'Save profile',
+                  loading: controller.isLoading.value,
                   onPressed: controller.isLoading.value
                       ? null
                       : controller.saveAndContinue,
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(54),
-                    backgroundColor: FColors.secondaryColor,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                  ),
-                  child: controller.isLoading.value
-                      ? const SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Text('Save profile'),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
-    );
-  }
+    ),
+  );
+
+  static InputDecoration _fieldDecoration(String hint) => InputDecoration(
+    hintText: hint,
+    filled: true,
+    fillColor: DesignTokens.card,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+    enabledBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(12),
+      borderSide: const BorderSide(color: Color(0xFFB7C4BF)),
+    ),
+    focusedBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(12),
+      borderSide: const BorderSide(color: DesignTokens.forest, width: 1.5),
+    ),
+    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+  );
 }
