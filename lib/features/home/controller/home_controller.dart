@@ -8,7 +8,7 @@ import '../../product/views/products_view.dart';
 import '../../scanner/views/scanner_view.dart';
 
 class HomeController extends GetxController {
-  var location = 'Fetching location...'.obs;
+  var location = 'Location not set'.obs;
   var isSearching = false.obs;
   var searchQuery = ''.obs;
   var isNotificationOpen = false.obs;
@@ -29,7 +29,6 @@ class HomeController extends GetxController {
 
   Future<void> _initializeController() async {
     await loadRecentlyScanned();
-    fetchLocation();
   }
 
   @override
@@ -242,7 +241,7 @@ class HomeController extends GetxController {
     }).toList();
   }
 
-  void fetchLocation() async {
+  Future<void> fetchLocation() async {
     try {
       isLoadingLocation.value = true;
       location.value = 'Fetching location...';

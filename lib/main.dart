@@ -4,6 +4,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:get_storage/get_storage.dart';
 import 'features/home/controller/home_controller.dart'; // Global state/logic
 import 'routes/app_routes.dart'; // Route definitions
+import 'utils/theme/theme.dart';
 
 /// --- 1. GLOBAL INITIALIZATION CLASS ---
 /// Handles all necessary asynchronous setup tasks before the app starts.
@@ -80,12 +81,7 @@ class _AppBootstrapState extends State<AppBootstrap> {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'HalalScans',
-      theme: ThemeData(
-        primarySwatch: Colors.green,
-        fontFamily: 'Poppins',
-        useMaterial3: true,
-        scaffoldBackgroundColor: const Color(0xFFF8F9FA),
-      ),
+      theme: FAppTheme.lightTheme,
       home: StartupFailureScreen(
         message: _startupError!,
         isRetrying: _isRetrying,
@@ -165,12 +161,7 @@ class HalalScansApp extends StatelessWidget {
       initialBinding: GlobalBinding(),
 
       // Theming
-      theme: ThemeData(
-        primarySwatch: Colors.green,
-        fontFamily: 'Poppins',
-        useMaterial3: true,
-        scaffoldBackgroundColor: const Color(0xFFF8F9FA),
-      ),
+      theme: FAppTheme.lightTheme,
     );
   }
 }

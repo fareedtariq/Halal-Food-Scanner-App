@@ -1,57 +1,33 @@
 import 'package:flutter/material.dart';
-import '../../constants/colors.dart';
+import '../../constants/design_tokens.dart';
 
 class FTextTheme {
-    FTextTheme._();
+  FTextTheme._();
 
-    static TextTheme lightTextTheme = TextTheme(
-        // Headlines (biggest titles)
-        displayLarge: const TextStyle(fontFamily: 'Koulen', fontSize: 36, fontWeight: FontWeight.w400, color: FColors.secondaryColor), // Koulen 36 Regular
-        displayMedium: const TextStyle(fontFamily: 'Koulen', fontSize: 32, fontWeight: FontWeight.w400, color: FColors.black), // Koulen 32 Regular
-        displaySmall: const TextStyle(fontFamily: 'Poppins', fontSize: 32, fontWeight: FontWeight.w700, color: FColors.black), // Poppins 32 Bold
+  static const _text = DesignTokens.text;
+  static const _light = TextTheme(
+    displayLarge: TextStyle(fontSize: 36, fontWeight: FontWeight.w700, color: _text),
+    displayMedium: TextStyle(fontSize: 32, fontWeight: FontWeight.w700, color: _text),
+    displaySmall: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: _text),
+    headlineLarge: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: _text),
+    headlineMedium: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: _text),
+    headlineSmall: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: _text),
+    titleLarge: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: _text),
+    titleMedium: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: _text),
+    titleSmall: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: _text),
+    bodyLarge: TextStyle(fontSize: 16, fontWeight: FontWeight.w400, color: _text),
+    bodyMedium: TextStyle(fontSize: 14, fontWeight: FontWeight.w400, color: _text),
+    bodySmall: TextStyle(fontSize: 12, fontWeight: FontWeight.w400, color: _text),
+    labelLarge: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: _text),
+    labelMedium: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: _text),
+    labelSmall: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: _text),
+  );
 
-        // Headlines (section headers)
-        headlineLarge: const TextStyle(fontFamily: 'Poppins', fontSize: 28, fontWeight: FontWeight.w500, color: FColors.black), // Poppins 28 Medium
-        headlineMedium: const TextStyle(fontFamily: 'Poppins', fontSize: 24, fontWeight: FontWeight.w400, color: FColors.black), // Poppins 24 Regular
-        headlineSmall: const TextStyle(fontFamily: 'Poppins', fontSize: 20, fontWeight: FontWeight.w500, color: FColors.black), // Poppins 20 Medium
-
-        // Titles
-        titleLarge: const TextStyle(fontFamily: 'Poppins', fontSize: 20, fontWeight: FontWeight.w400, color: FColors.black), // Poppins 20 Regular
-        titleMedium: const TextStyle(fontFamily: 'Poppins', fontSize: 18, fontWeight: FontWeight.w600, color: FColors.black), // Poppins 18 SemiBold
-        titleSmall: const TextStyle(fontFamily: 'Poppins', fontSize: 16, fontWeight: FontWeight.w600, color: FColors.black), // Poppins 16 SemiBold
-
-        // Body
-        bodyLarge: const TextStyle(fontFamily: 'Poppins', fontSize: 16, fontWeight: FontWeight.w400, color: FColors.black), // Poppins 16 Regular
-        bodyMedium: const TextStyle(fontFamily: 'Poppins', fontSize: 15, fontWeight: FontWeight.w600, color: FColors.black), // Poppins 15 SemiBold
-        bodySmall: const TextStyle(fontFamily: 'Poppins', fontSize: 14, fontWeight: FontWeight.w400, color: FColors.black), // Poppins 14 Regular
-
-        // Labels & Captions
-        labelLarge: const TextStyle(fontFamily: 'Poppins', fontSize: 14, fontWeight: FontWeight.w500, color: FColors.black), // Poppins 14 Medium
-        labelMedium: const TextStyle(fontFamily: 'Poppins', fontSize: 13, fontWeight: FontWeight.w400, color: FColors.black), // Poppins 13 Regular
-        labelSmall: const TextStyle(fontFamily: 'Poppins', fontSize: 12, fontWeight: FontWeight.w500, color: FColors.black), // Poppins 12 Medium
-    );
-
-    static TextTheme darkTextTheme = TextTheme(
-        displayLarge: const TextStyle(fontFamily: 'Koulen', fontSize: 36, fontWeight: FontWeight.w400, color: FColors.white),
-        displayMedium: const TextStyle(fontFamily: 'Koulen', fontSize: 32, fontWeight: FontWeight.w400, color: FColors.white),
-        displaySmall: const TextStyle(fontFamily: 'Poppins', fontSize: 32, fontWeight: FontWeight.w700, color: FColors.white),
-
-        headlineLarge: const TextStyle(fontFamily: 'Poppins', fontSize: 28, fontWeight: FontWeight.w500, color: FColors.white),
-        headlineMedium: const TextStyle(fontFamily: 'Poppins', fontSize: 24, fontWeight: FontWeight.w400, color: FColors.white),
-        headlineSmall: const TextStyle(fontFamily: 'Poppins', fontSize: 20, fontWeight: FontWeight.w500, color: FColors.white),
-
-        titleLarge: const TextStyle(fontFamily: 'Poppins', fontSize: 20, fontWeight: FontWeight.w400, color: FColors.white),
-        titleMedium: const TextStyle(fontFamily: 'Poppins', fontSize: 18, fontWeight: FontWeight.w600, color: FColors.white),
-        titleSmall: const TextStyle(fontFamily: 'Poppins', fontSize: 16, fontWeight: FontWeight.w600, color: FColors.white),
-
-        bodyLarge: const TextStyle(fontFamily: 'Poppins', fontSize: 16, fontWeight: FontWeight.w400, color: FColors.white),
-        bodyMedium: const TextStyle(fontFamily: 'Poppins', fontSize: 15, fontWeight: FontWeight.w600, color: FColors.white),
-        bodySmall: const TextStyle(fontFamily: 'Poppins', fontSize: 14, fontWeight: FontWeight.w400, color: FColors.white),
-
-        labelLarge: const TextStyle(fontFamily: 'Poppins', fontSize: 14, fontWeight: FontWeight.w500, color: FColors.white),
-        labelMedium: const TextStyle(fontFamily: 'Poppins', fontSize: 13, fontWeight: FontWeight.w400, color: FColors.white),
-        labelSmall: const TextStyle(fontFamily: 'Poppins', fontSize: 12, fontWeight: FontWeight.w500, color: FColors.white),
-    );
+  static TextTheme lightTextTheme = _light;
+  static TextTheme darkTextTheme = _light.apply(
+    bodyColor: Colors.white,
+    displayColor: Colors.white,
+  );
 }
 
 

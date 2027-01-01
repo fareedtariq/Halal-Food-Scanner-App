@@ -1,6 +1,5 @@
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:halal_scanner/services/permission_services.dart';
 import '../../../routes/app_routes.dart';
 import '../../authentication/controller/auth_flow_policy.dart';
 
@@ -31,7 +30,6 @@ class SplashController extends GetxController {
           : AppRoutes.home,
     );
 
-    await PermissionService.requestNotification();
   }
 
   Future<void> _startAnimation() async {
