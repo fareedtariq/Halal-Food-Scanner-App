@@ -32,11 +32,11 @@ class HistoryScreen extends StatelessWidget {
                   const Text(
                     'Saved on this phone only. Tap a product to open it.',
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: 12,
                       color: DesignTokens.mutedText,
                     ),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 10),
                 ],
               ),
             ),
@@ -66,7 +66,7 @@ class HistoryScreen extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
                   itemCount: items.length,
                   separatorBuilder: (context, index) =>
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 12),
                   itemBuilder: (context, index) => _HistoryItemCard(
                     item: items[index],
                     onTap: items[index].barcode.isEmpty
