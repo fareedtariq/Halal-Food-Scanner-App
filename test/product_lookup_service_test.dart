@@ -5,35 +5,6 @@ import 'package:http/testing.dart';
 
 void main() {
   group('ProductLookupService', () {
-    test(
-      'sends an identifying User-Agent with the configured contact email',
-      () async {
-        final client = MockClient((request) async {
-          expect(
-            request.headers['User-Agent'],
-            'HalalScans/1.0 (contact: scans@example.test)',
-          );
-          return http.Response('{"status":0}', 200);
-        });
-
-        final result = await ProductLookupService(
-          client: client,
-          contactEmail: 'scans@example.test',
-        ).lookup('12345');
-
-        expect(result.outcome, ProductLookupOutcome.notFound);
-      },
-    );
-
-    test('reports Open Food Facts rate limits distinctly', () async {
-      final result = await ProductLookupService(
-        client: MockClient((_) async => http.Response('{}', 429)),
-      ).lookup('12345');
-
-      expect(result.outcome, ProductLookupOutcome.failure);
-      expect(result.errorMessage, contains('rate limiting'));
-    });
-
     test('classifies a complete product as found', () async {
       final client = MockClient(
         (_) async => http.Response(

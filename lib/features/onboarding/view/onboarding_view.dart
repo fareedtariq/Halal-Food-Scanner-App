@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:halal_scanner/features/onboarding/controller/onboarding_controller.dart';
-import '../../../widgets/halal_lens_ui.dart';
+import '../../../utils/constants/colors.dart';
 
 class OnboardingView extends StatelessWidget {
   const OnboardingView({super.key});
@@ -21,7 +21,7 @@ class OnboardingView extends StatelessWidget {
     double sh(double h) => h * screenHeight / baseHeight;
 
     return Scaffold(
-      backgroundColor: HalalLensColors.background,
+      backgroundColor: FColors.grey100,
       body: Obx(
         () => Column(
           children: [
@@ -73,7 +73,7 @@ class OnboardingView extends StatelessWidget {
                   height: sw(8),
                   decoration: BoxDecoration(
                     color: controller.currentPage.value == index
-                        ? HalalLensColors.gold
+                        ? FColors.primaryColor
                         : Colors.grey[400],
                     borderRadius: BorderRadius.circular(sw(4)),
                   ),
@@ -86,28 +86,41 @@ class OnboardingView extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   TextButton(
-                    onPressed: controller.completeOnboarding,
+                    onPressed: controller.isCompleting.value
+                        ? null
+                        : controller.completeOnboarding,
                     child: Text(
                       "Skip",
                       style: TextStyle(
-                        fontFamily: "Plus Jakarta Sans",
-                        color: HalalLensColors.primary,
+                        fontFamily: "Poppins",
+                        color: FColors.secondaryColor,
                         fontSize: sw(15),
                       ),
                     ),
                   ),
                   ElevatedButton(
-                    onPressed: controller.nextPage,
+                    onPressed: controller.isCompleting.value
+                        ? null
+                        : controller.nextPage,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: HalalLensColors.primary,
+                      backgroundColor: FColors.secondaryColor,
                       foregroundColor: Colors.white,
                     ),
-                    child: Text(
-                      controller.currentPage.value == 2
-                          ? "Get Started"
-                          : "Next",
-                      style: const TextStyle(fontFamily: "Plus Jakarta Sans"),
-                    ),
+                    child: controller.isCompleting.value
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 2,
+                            ),
+                          )
+                        : Text(
+                            controller.currentPage.value == 2
+                                ? "Get Started"
+                                : "Next",
+                            style: const TextStyle(fontFamily: "Poppins"),
+                          ),
                   ),
                 ],
               ),
@@ -140,10 +153,10 @@ class OnboardingView extends StatelessWidget {
             title,
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontFamily: "Plus Jakarta Sans",
+              fontFamily: "Poppins",
               fontWeight: FontWeight.bold,
               fontSize: sw(28),
-              color: HalalLensColors.textPrimary,
+              color: FColors.grey800,
             ),
           ),
           SizedBox(height: sh(16)),
@@ -151,9 +164,9 @@ class OnboardingView extends StatelessWidget {
             subtitle,
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontFamily: "Plus Jakarta Sans",
+              fontFamily: "Montserrat",
               fontSize: sw(16),
-              color: HalalLensColors.textSecondary,
+              color: FColors.grey600,
             ),
           ),
         ],

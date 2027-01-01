@@ -1,4 +1,4 @@
-enum ProtectedAction { favorite, productSubmission, account, feedback }
+enum ProtectedAction { favorite, productSubmission, account }
 
 class AuthFlowRequest {
   const AuthFlowRequest({required this.action, this.payload});

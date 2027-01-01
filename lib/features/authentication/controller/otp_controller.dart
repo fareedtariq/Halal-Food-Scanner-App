@@ -125,6 +125,7 @@ class OtpController extends GetxController {
       return;
     }
 
+    if (!AuthFlowController.beginAuthenticationAttempt()) return;
     isLoading.value = true;
     try {
       final credential = PhoneAuthProvider.credential(
@@ -134,6 +135,7 @@ class OtpController extends GetxController {
       final userCredential = await _auth.signInWithCredential(credential);
       await _finishAuthentication(userCredential);
     } on FirebaseAuthException catch (error) {
+      AuthFlowController.failAuthenticationAttempt();
       isLoading.value = false;
       final message = switch (error.code) {
         'invalid-verification-code' => 'The code you entered is incorrect.',
@@ -146,6 +148,7 @@ class OtpController extends GetxController {
       _showError(message);
       focusNodes.first.requestFocus();
     } catch (_) {
+      AuthFlowController.failAuthenticationAttempt();
       isLoading.value = false;
       _showError('Verification failed. Please try again.');
     }
@@ -168,17 +171,26 @@ class OtpController extends GetxController {
 
     isLoading.value = true;
     _authenticationCompleted = false;
+    AuthFlowController.resetAuthenticationAttempt();
     try {
       await _auth.verifyPhoneNumber(
         phoneNumber: phone,
         timeout: const Duration(seconds: 60),
         forceResendingToken: resendToken,
         verificationCompleted: (credential) async {
-          if (_authenticationCompleted) return;
+          if (_authenticationCompleted ||
+              !AuthFlowController.beginAuthenticationAttempt()) {
+            return;
+          }
           try {
             final userCredential = await _auth.signInWithCredential(credential);
             await _finishAuthentication(userCredential);
           } on FirebaseAuthException {
+            AuthFlowController.failAuthenticationAttempt();
+            isLoading.value = false;
+            _showError('Phone verification could not be completed.');
+          } catch (_) {
+            AuthFlowController.failAuthenticationAttempt();
             isLoading.value = false;
             _showError('Phone verification could not be completed.');
           }
@@ -213,6 +225,7 @@ class OtpController extends GetxController {
         codeAutoRetrievalTimeout: (_) {},
       );
     } on FirebaseAuthException catch (error) {
+      AuthFlowController.failAuthenticationAttempt();
       isLoading.value = false;
       _showError(
         error.code == 'network-request-failed'
@@ -220,6 +233,7 @@ class OtpController extends GetxController {
             : 'Could not resend the verification code.',
       );
     } catch (_) {
+      AuthFlowController.failAuthenticationAttempt();
       isLoading.value = false;
       _showError('Could not resend the verification code.');
     }

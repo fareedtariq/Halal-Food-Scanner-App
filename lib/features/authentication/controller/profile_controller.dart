@@ -8,7 +8,6 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:halal_scanner/features/authentication/models/user_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'auth_flow_controller.dart';
-import '../../../services/backend_api_service.dart';
 
 class ProfileController extends GetxController {
   final formKey = GlobalKey<FormState>();
@@ -125,29 +124,20 @@ class ProfileController extends GetxController {
     isLoading.value = true;
 
     try {
-      // 1. Create the user object
-      final name = firstNameCtrl.text.trim();
-      final city = cityCtrl.text.trim();
-      final savedProfile = await Get.find<BackendApiService>().saveProfile(
-        name: name,
-        city: city,
-      );
-      final user = UserModel(
-        firstName: savedProfile['name']?.toString() ?? name,
-        lastName: '',
-        email: FirebaseAuth.instance.currentUser?.email ?? '',
+      final profile = UserModel(
+        firstName: firstNameCtrl.text.trim(),
+        lastName: lastNameCtrl.text.trim(),
+        email: emailCtrl.text.trim(),
         phone:
-            savedProfile['phone']?.toString() ??
             FirebaseAuth.instance.currentUser?.phoneNumber ??
-            contactCtrl.text,
-        country: '',
-        city: savedProfile['city']?.toString() ?? city,
+            contactCtrl.text.trim(),
+        country: countryCtrl.text.trim(),
+        city: cityCtrl.text.trim(),
         imageBase64: base64Image.value.isEmpty ? null : base64Image.value,
       );
 
-      // 2. Save to SharedPreferences
       final prefs = await SharedPreferences.getInstance();
-      String userJson = jsonEncode(user.toJson());
+      final userJson = jsonEncode(profile.toJson());
       await prefs.setString('user_profile', userJson);
 
       isLoading.value = false;
@@ -164,9 +154,6 @@ class ProfileController extends GetxController {
         authStackDepth: authStackDepth,
         completingProfile: true,
       );
-    } on BackendApiException catch (error) {
-      isLoading.value = false;
-      showSnack("Profile not saved", error.message);
     } catch (e) {
       isLoading.value = false;
       showSnack("Error", "Failed to save profile: $e");

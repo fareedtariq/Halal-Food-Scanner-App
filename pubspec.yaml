@@ -29,7 +29,6 @@ dependencies:
   shared_preferences: ^2.5.3
   openfoodfacts: ^3.28.0
   intl: ^0.20.2
-  flutter_dotenv: ^5.2.1
 
 dev_dependencies:
   flutter_test:
@@ -47,18 +46,13 @@ flutter_icons:
 flutter:
   uses-material-design: true
 
-  fonts:
-    - family: Plus Jakarta Sans
-      fonts:
-        - asset: assets/fonts/PlusJakartaSans.ttf
-          weight: 400
-
   assets:
-    - .env
     - assets/logo.jpg
     - assets/onboard1.svg
     - assets/onboard2.svg
     - assets/onboard3.svg
+    - assets/whatsapp.svg
+    - assets/sms.svg
     - assets/images/
     - assets/logo.png
     - assets/icons/

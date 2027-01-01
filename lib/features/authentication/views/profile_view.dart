@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import '../../../widgets/halal_lens_ui.dart';
 import '../controller/profile_controller.dart';
+import '../../../utils/constants/colors.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -20,34 +20,31 @@ class ProfileScreen extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: HalalLensColors.surface,
+                  color: FColors.white,
                   borderRadius: BorderRadius.circular(22),
-                  border: Border.all(color: HalalLensColors.border),
+                  border: Border.all(color: FColors.grey300),
                 ),
                 child: const Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Icon(
                       Icons.person_outline_rounded,
-                      color: HalalLensColors.gold,
+                      color: FColors.primaryColor,
                       size: 32,
                     ),
                     SizedBox(height: 12),
                     Text(
                       'One last step',
                       style: TextStyle(
-                        color: HalalLensColors.textPrimary,
+                        color: FColors.grey800,
                         fontSize: 22,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                     SizedBox(height: 6),
                     Text(
-                      'Add your name to save favorites to your account. City is optional.',
-                      style: TextStyle(
-                        color: HalalLensColors.textSecondary,
-                        height: 1.4,
-                      ),
+                      'Add your name to complete your profile. City is optional.',
+                      style: TextStyle(color: FColors.grey600, height: 1.4),
                     ),
                   ],
                 ),
@@ -92,7 +89,7 @@ class ProfileScreen extends StatelessWidget {
                       : controller.saveAndContinue,
                   style: FilledButton.styleFrom(
                     minimumSize: const Size.fromHeight(54),
-                    backgroundColor: HalalLensColors.primary,
+                    backgroundColor: FColors.secondaryColor,
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),

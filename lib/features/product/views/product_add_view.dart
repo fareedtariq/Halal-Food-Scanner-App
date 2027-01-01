@@ -1,8 +1,8 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:halal_scanner/features/product/controller/product_add_controller.dart';
-import '../../../widgets/halal_lens_ui.dart';
 
 class ProductAddView extends StatelessWidget {
   final String barcode;
@@ -15,22 +15,16 @@ class ProductAddView extends StatelessWidget {
     controller.initWithBarcode(barcode);
 
     return Scaffold(
-      backgroundColor: HalalLensColors.background,
+      backgroundColor: Colors.grey[50], // Light background for contrast
       appBar: AppBar(
         elevation: 0,
         title: const Text(
           "Add New Product",
-          style: TextStyle(
-            color: HalalLensColors.textPrimary,
-            fontWeight: FontWeight.w600,
-          ),
+          style: TextStyle(color: Colors.black87, fontWeight: FontWeight.w600),
         ),
-        backgroundColor: HalalLensColors.surface,
+        backgroundColor: Colors.white,
         leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_ios_new,
-            color: HalalLensColors.textPrimary,
-          ),
+          icon: const Icon(Icons.arrow_back_ios_new, color: Colors.black87),
           onPressed: () => Get.back(),
         ),
       ),
@@ -57,54 +51,44 @@ class ProductAddView extends StatelessWidget {
                       boxShadow: [
                         if (hasImage)
                           BoxShadow(
-                            color: Colors.black12,
-                            blurRadius: 10,
-                            offset: const Offset(0, 5),
-                          ),
+                              color: Colors.black12,
+                              blurRadius: 10,
+                              offset: const Offset(0, 5))
                       ],
                       image: hasImage
                           ? DecorationImage(
-                              image: FileImage(controller.selectedImage.value!),
-                              fit: BoxFit.cover,
-                            )
+                        image: FileImage(controller.selectedImage.value!),
+                        fit: BoxFit.cover,
+                      )
                           : null,
                     ),
                     child: hasImage
                         ? Stack(
-                            children: [
-                              Positioned(
-                                right: 10,
-                                top: 10,
-                                child: CircleAvatar(
-                                  backgroundColor: Colors.white.withOpacity(
-                                    0.8,
-                                  ),
-                                  child: const Icon(
-                                    Icons.edit,
-                                    color: Colors.black,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          )
-                        : Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.add_photo_alternate_outlined,
-                                size: 48,
-                                color: Colors.blueAccent.shade100,
-                              ),
-                              const SizedBox(height: 10),
-                              Text(
-                                "Tap to upload product image",
-                                style: TextStyle(
-                                  color: Colors.grey.shade600,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ],
+                      children: [
+                        Positioned(
+                          right: 10,
+                          top: 10,
+                          child: CircleAvatar(
+                            backgroundColor: Colors.white.withOpacity(0.8),
+                            child: const Icon(Icons.edit, color: Colors.black),
                           ),
+                        )
+                      ],
+                    )
+                        : Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.add_photo_alternate_outlined,
+                            size: 48, color: Colors.blueAccent.shade100),
+                        const SizedBox(height: 10),
+                        Text(
+                          "Tap to upload product image",
+                          style: TextStyle(
+                              color: Colors.grey.shade600,
+                              fontWeight: FontWeight.w500),
+                        ),
+                      ],
+                    ),
                   );
                 }),
               ),
@@ -126,32 +110,22 @@ class ProductAddView extends StatelessWidget {
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Icon(
-                        Icons.qr_code_2,
-                        size: 28,
-                        color: Colors.blue,
-                      ),
+                      child: const Icon(Icons.qr_code_2, size: 28, color: Colors.blue),
                     ),
                     const SizedBox(width: 15),
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          "BARCODE",
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.blue.shade800,
-                          ),
-                        ),
-                        Text(
-                          barcode,
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 1.0,
-                          ),
-                        ),
+                        Text("BARCODE",
+                            style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.blue.shade800)),
+                        Text(barcode,
+                            style: const TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                letterSpacing: 1.0)),
                       ],
                     ),
                   ],
@@ -164,9 +138,7 @@ class ProductAddView extends StatelessWidget {
               Card(
                 elevation: 2,
                 shadowColor: Colors.black12,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 child: Padding(
                   padding: const EdgeInsets.all(20),
                   child: Column(
@@ -217,9 +189,7 @@ class ProductAddView extends StatelessWidget {
               Card(
                 elevation: 2,
                 shadowColor: Colors.black12,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 child: Padding(
                   padding: const EdgeInsets.all(20),
                   child: TextFormField(
@@ -230,8 +200,7 @@ class ProductAddView extends StatelessWidget {
                       hintStyle: TextStyle(color: Colors.grey.shade400),
                       border: InputBorder.none,
                     ),
-                    validator: (v) =>
-                        v!.isEmpty ? 'Ingredients are required' : null,
+                    validator: (v) => v!.isEmpty ? 'Ingredients are required' : null,
                   ),
                 ),
               ),
@@ -242,57 +211,36 @@ class ProductAddView extends StatelessWidget {
               Card(
                 elevation: 2,
                 shadowColor: Colors.black12,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 child: Theme(
-                  data: Theme.of(
-                    context,
-                  ).copyWith(dividerColor: Colors.transparent),
+                  data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
                   child: ExpansionTile(
-                    title: const Text(
-                      "Add Nutrition Info (Optional)",
-                      style: TextStyle(fontWeight: FontWeight.w500),
-                    ),
-                    leading: const Icon(
-                      Icons.analytics_outlined,
-                      color: Colors.green,
-                    ),
+                    title: const Text("Add Nutrition Info (Optional)",
+                        style: TextStyle(fontWeight: FontWeight.w500)),
+                    leading: const Icon(Icons.analytics_outlined, color: Colors.green),
                     childrenPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
                     children: [
                       Row(
                         children: [
                           Expanded(
-                            child: _buildNutriInput(
-                              controller.energyController,
-                              "Energy (kcal)",
-                            ),
-                          ),
+                              child: _buildNutriInput(
+                                  controller.energyController, "Energy (kcal)")),
                           const SizedBox(width: 15),
                           Expanded(
-                            child: _buildNutriInput(
-                              controller.fatController,
-                              "Fat (g)",
-                            ),
-                          ),
+                              child: _buildNutriInput(
+                                  controller.fatController, "Fat (g)")),
                         ],
                       ),
                       const SizedBox(height: 15),
                       Row(
                         children: [
                           Expanded(
-                            child: _buildNutriInput(
-                              controller.sugarController,
-                              "Sugars (g)",
-                            ),
-                          ),
+                              child: _buildNutriInput(
+                                  controller.sugarController, "Sugars (g)")),
                           const SizedBox(width: 15),
                           Expanded(
-                            child: _buildNutriInput(
-                              controller.saltController,
-                              "Salt (g)",
-                            ),
-                          ),
+                              child: _buildNutriInput(
+                                  controller.saltController, "Salt (g)")),
                         ],
                       ),
                     ],
@@ -302,41 +250,34 @@ class ProductAddView extends StatelessWidget {
               const SizedBox(height: 40),
 
               // --- SUBMIT BUTTON ---
-              Obx(
-                () => SizedBox(
-                  height: 55,
-                  child: ElevatedButton(
-                    onPressed: controller.isLoading.value
-                        ? null
-                        : controller.submitProduct,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.blueAccent,
-                      elevation: 5,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    child: controller.isLoading.value
-                        ? const SizedBox(
-                            height: 25,
-                            width: 25,
-                            child: CircularProgressIndicator(
-                              color: Colors.white,
-                              strokeWidth: 3,
-                            ),
-                          )
-                        : const Text(
-                            "SAVE PRODUCT",
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                              letterSpacing: 1.2,
-                            ),
-                          ),
+              Obx(() => SizedBox(
+                height: 55,
+                child: ElevatedButton(
+                  onPressed: controller.isLoading.value
+                      ? null
+                      : controller.submitProduct,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.blueAccent,
+                    elevation: 5,
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12)),
+                  ),
+                  child: controller.isLoading.value
+                      ? const SizedBox(
+                      height: 25,
+                      width: 25,
+                      child: CircularProgressIndicator(
+                          color: Colors.white, strokeWidth: 3))
+                      : const Text(
+                    "SAVE PRODUCT",
+                    style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                        letterSpacing: 1.2),
                   ),
                 ),
-              ),
+              )),
               const SizedBox(height: 30),
             ],
           ),
@@ -353,21 +294,16 @@ class ProductAddView extends StatelessWidget {
       child: Text(
         title.toUpperCase(),
         style: TextStyle(
-          color: Colors.grey.shade600,
-          fontSize: 12,
-          fontWeight: FontWeight.bold,
-          letterSpacing: 1.0,
-        ),
+            color: Colors.grey.shade600,
+            fontSize: 12,
+            fontWeight: FontWeight.bold,
+            letterSpacing: 1.0),
       ),
     );
   }
 
-  Widget _buildTextField(
-    TextEditingController ctrl, {
-    required String label,
-    required IconData icon,
-    String? hint,
-  }) {
+  Widget _buildTextField(TextEditingController ctrl,
+      {required String label, required IconData icon, String? hint}) {
     return TextFormField(
       controller: ctrl,
       decoration: InputDecoration(
@@ -376,10 +312,7 @@ class ProductAddView extends StatelessWidget {
         prefixIcon: Icon(icon, color: Colors.blueAccent.shade100, size: 22),
         filled: true,
         fillColor: Colors.grey.shade50,
-        contentPadding: const EdgeInsets.symmetric(
-          vertical: 16,
-          horizontal: 12,
-        ),
+        contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
         enabledBorder: OutlineInputBorder(
           borderSide: BorderSide(color: Colors.grey.shade200),
           borderRadius: BorderRadius.circular(10),
@@ -389,8 +322,7 @@ class ProductAddView extends StatelessWidget {
           borderRadius: BorderRadius.circular(10),
         ),
       ),
-      validator: (v) =>
-          v!.isEmpty && label == "Product Name" ? 'Required' : null,
+      validator: (v) => v!.isEmpty && label == "Product Name" ? 'Required' : null,
     );
   }
 
@@ -402,10 +334,7 @@ class ProductAddView extends StatelessWidget {
         labelText: label,
         filled: true,
         fillColor: Colors.grey.shade50,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 12,
-          vertical: 12,
-        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
         border: OutlineInputBorder(
           borderSide: BorderSide(color: Colors.grey.shade200),
           borderRadius: BorderRadius.circular(8),
@@ -415,9 +344,7 @@ class ProductAddView extends StatelessWidget {
   }
 
   void _showImagePickerOptions(
-    BuildContext context,
-    ProductAddController controller,
-  ) {
+      BuildContext context, ProductAddController controller) {
     showModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(
@@ -430,9 +357,8 @@ class ProductAddView extends StatelessWidget {
             children: [
               ListTile(
                 leading: const CircleAvatar(
-                  backgroundColor: Colors.blueAccent,
-                  child: Icon(Icons.camera_alt, color: Colors.white),
-                ),
+                    backgroundColor: Colors.blueAccent,
+                    child: Icon(Icons.camera_alt, color: Colors.white)),
                 title: const Text('Take a Picture'),
                 onTap: () {
                   controller.pickImage(ImageSource.camera);
@@ -442,9 +368,8 @@ class ProductAddView extends StatelessWidget {
               const Divider(),
               ListTile(
                 leading: const CircleAvatar(
-                  backgroundColor: Colors.purpleAccent,
-                  child: Icon(Icons.photo_library, color: Colors.white),
-                ),
+                    backgroundColor: Colors.purpleAccent,
+                    child: Icon(Icons.photo_library, color: Colors.white)),
                 title: const Text('Choose from Gallery'),
                 onTap: () {
                   controller.pickImage(ImageSource.gallery);

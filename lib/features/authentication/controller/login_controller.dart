@@ -64,6 +64,7 @@ class LoginController extends GetxController {
     isLoading.value = true;
     _authCompleted = false;
     _otpRouteOpened = false;
+    AuthFlowController.resetAuthenticationAttempt();
     final generation = ++_requestGeneration;
 
     try {
@@ -71,7 +72,11 @@ class LoginController extends GetxController {
         phoneNumber: fullPhone,
         timeout: const Duration(seconds: 60),
         verificationCompleted: (PhoneAuthCredential credential) async {
-          if (generation != _requestGeneration || _authCompleted) return;
+          if (generation != _requestGeneration ||
+              _authCompleted ||
+              !AuthFlowController.beginAuthenticationAttempt()) {
+            return;
+          }
           _authCompleted = true;
           try {
             final userCredential = await _auth.signInWithCredential(credential);
@@ -87,6 +92,14 @@ class LoginController extends GetxController {
             if (generation == _requestGeneration) {
               _authCompleted = false;
               isLoading.value = false;
+              AuthFlowController.failAuthenticationAttempt();
+              _showError("Phone verification could not be completed.");
+            }
+          } catch (_) {
+            if (generation == _requestGeneration) {
+              _authCompleted = false;
+              isLoading.value = false;
+              AuthFlowController.failAuthenticationAttempt();
               _showError("Phone verification could not be completed.");
             }
           }
@@ -94,6 +107,7 @@ class LoginController extends GetxController {
         verificationFailed: (FirebaseAuthException e) {
           if (generation != _requestGeneration) return;
           isLoading.value = false;
+          AuthFlowController.failAuthenticationAttempt();
 
           String message = "Verification failed.";
           if (e.code == "invalid-phone-number") {
@@ -137,6 +151,7 @@ class LoginController extends GetxController {
     } on FirebaseAuthException catch (error) {
       if (generation != _requestGeneration) return;
       isLoading.value = false;
+      AuthFlowController.failAuthenticationAttempt();
       _showError(
         error.code == 'network-request-failed'
             ? 'Check your internet connection and try again.'
@@ -145,6 +160,7 @@ class LoginController extends GetxController {
     } catch (_) {
       if (generation != _requestGeneration) return;
       isLoading.value = false;
+      AuthFlowController.failAuthenticationAttempt();
       _showError('Could not send a verification code. Try again.');
     }
   }

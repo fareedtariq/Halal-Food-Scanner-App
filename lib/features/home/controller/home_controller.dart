@@ -54,7 +54,7 @@ class HomeController extends GetxController {
       if (savedProducts != null) {
         final List<dynamic> decoded = jsonDecode(savedProducts);
         recentlyScanned.value = List<Map<String, dynamic>>.from(
-          decoded.map((item) => Map<String, dynamic>.from(item)),
+            decoded.map((item) => Map<String, dynamic>.from(item))
         );
         print('Loaded ${recentlyScanned.length} products from storage');
       } else {
@@ -89,15 +89,13 @@ class HomeController extends GetxController {
 
   // --- 3. ADD PRODUCT (FIXED: No Icons/Colors) ---
   void addScannedProduct(Map<String, dynamic> productData) {
-    print(
-      'HomeController: Adding scanned product: ${productData['product_name']}',
-    );
+    print('HomeController: Adding scanned product: ${productData['product_name']}');
 
     // ⚠️ CRITICAL FIX: We do NOT store Icons or Colors directly.
     // We store the status TEXT. The UI will generate the Icon/Color based on this text.
     final newProduct = {
       'title': productData['product_name'] ?? 'Unknown Product',
-      'subtitle': productData['classification']?.toString() ?? 'not_verified',
+      'subtitle': _getHalalStatus(productData), // Storing status as TEXT
       'price': productData['quantity'] ?? 'N/A',
       // 'icon': REMOVED - Causes Crash
       // 'color': REMOVED - Causes Crash
@@ -107,9 +105,7 @@ class HomeController extends GetxController {
     };
 
     final existingIndex = recentlyScanned.indexWhere(
-      (p) =>
-          p['barcode'] == newProduct['barcode'] &&
-          newProduct['barcode'].toString().isNotEmpty,
+            (p) => p['barcode'] == newProduct['barcode'] && newProduct['barcode'].toString().isNotEmpty
     );
 
     if (existingIndex != -1) {
@@ -133,6 +129,18 @@ class HomeController extends GetxController {
       snackPosition: SnackPosition.TOP,
       duration: const Duration(seconds: 2),
     );
+  }
+
+  String _getHalalStatus(Map<String, dynamic> productData) {
+    final ingredients = productData['ingredients_text']?.toString().toLowerCase() ?? '';
+
+    if (ingredients.contains('pork') ||
+        ingredients.contains('alcohol') ||
+        ingredients.contains('gelatin')) {
+      return 'Not Verified';
+    } else {
+      return 'Pending Verification';
+    }
   }
 
   // --- 4. UI HELPERS (Use these in your View) ---
@@ -296,6 +304,7 @@ class HomeController extends GetxController {
       isLoadingLocation.value = false;
 
       // Removed initial snackbar to avoid spamming on start
+
     } catch (e) {
       location.value = 'Unable to fetch location';
       isLoadingLocation.value = false;
@@ -319,7 +328,10 @@ class HomeController extends GetxController {
           style: TextStyle(fontSize: 15),
         ),
         actions: [
-          TextButton(onPressed: () => Get.back(), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Get.back(),
+            child: const Text('Cancel'),
+          ),
           ElevatedButton(
             onPressed: () {
               Get.back();
@@ -327,9 +339,7 @@ class HomeController extends GetxController {
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.green,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
             child: const Text('Open Settings'),
           ),
@@ -354,7 +364,10 @@ class HomeController extends GetxController {
           style: TextStyle(fontSize: 15),
         ),
         actions: [
-          TextButton(onPressed: () => Get.back(), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Get.back(),
+            child: const Text('Cancel'),
+          ),
           ElevatedButton(
             onPressed: () {
               Get.back();
@@ -362,9 +375,7 @@ class HomeController extends GetxController {
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.green,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
             child: const Text('Grant Permission'),
           ),
@@ -389,7 +400,10 @@ class HomeController extends GetxController {
           style: TextStyle(fontSize: 15),
         ),
         actions: [
-          TextButton(onPressed: () => Get.back(), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Get.back(),
+            child: const Text('Cancel'),
+          ),
           ElevatedButton(
             onPressed: () {
               Get.back();
@@ -397,9 +411,7 @@ class HomeController extends GetxController {
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.green,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
             child: const Text('Open Settings'),
           ),
@@ -433,12 +445,18 @@ class HomeController extends GetxController {
             const SizedBox(height: 20),
             const Text(
               'Change Location',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+              ),
             ),
             const SizedBox(height: 8),
             Text(
               'Select how you want to set your location',
-              style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
+              style: TextStyle(
+                fontSize: 14,
+                color: Colors.grey.shade600,
+              ),
             ),
             const SizedBox(height: 24),
 
@@ -454,10 +472,7 @@ class HomeController extends GetxController {
                     color: Colors.green.shade100,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(
-                    Icons.my_location_rounded,
-                    color: Colors.green,
-                  ),
+                  child: const Icon(Icons.my_location_rounded, color: Colors.green),
                 ),
                 title: const Text(
                   'Use Current Location',
@@ -489,10 +504,7 @@ class HomeController extends GetxController {
                     color: Colors.grey.shade200,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Icon(
-                    Icons.search_rounded,
-                    color: Colors.grey.shade700,
-                  ),
+                  child: Icon(Icons.search_rounded, color: Colors.grey.shade700),
                 ),
                 title: const Text(
                   'Search Location',
@@ -519,8 +531,7 @@ class HomeController extends GetxController {
   }
 
   void _showSearchLocationDialog() {
-    final TextEditingController locationSearchController =
-        TextEditingController();
+    final TextEditingController locationSearchController = TextEditingController();
 
     Get.dialog(
       AlertDialog(
@@ -531,11 +542,16 @@ class HomeController extends GetxController {
           decoration: InputDecoration(
             hintText: 'Enter city or address',
             prefixIcon: const Icon(Icons.search),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Get.back(), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Get.back(),
+            child: const Text('Cancel'),
+          ),
           ElevatedButton(
             onPressed: () {
               if (locationSearchController.text.isNotEmpty) {
@@ -554,9 +570,7 @@ class HomeController extends GetxController {
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.green,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
             child: const Text('Set Location'),
           ),

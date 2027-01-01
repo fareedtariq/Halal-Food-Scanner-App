@@ -1,15 +1,33 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:get/get.dart';
 import '../../../routes/app_routes.dart';
-import '../../product/controller/product_add_controller.dart';
 import '../../product/controller/product_controller.dart';
 import 'auth_flow_policy.dart';
-import '../../home/controller/history_controller.dart';
-import '../../../services/backend_api_service.dart';
 
 class AuthFlowController {
+  static bool _authenticationAttemptInProgress = false;
+  static bool _authenticationFinished = false;
+
   static void requireAuthentication(AuthFlowRequest request) {
+    resetAuthenticationAttempt();
     Get.toNamed(AppRoutes.login, arguments: request.toArguments());
+  }
+
+  static bool beginAuthenticationAttempt() {
+    if (_authenticationAttemptInProgress || _authenticationFinished) {
+      return false;
+    }
+    _authenticationAttemptInProgress = true;
+    return true;
+  }
+
+  static void failAuthenticationAttempt() {
+    _authenticationAttemptInProgress = false;
+  }
+
+  static void resetAuthenticationAttempt() {
+    _authenticationAttemptInProgress = false;
+    _authenticationFinished = false;
   }
 
   static AuthFlowRequest? requestFrom(Object? arguments) =>
@@ -21,7 +39,8 @@ class AuthFlowController {
     required AuthFlowRequest? request,
     required int authStackDepth,
   }) async {
-    await _syncGuestHistory();
+    _authenticationAttemptInProgress = false;
+    _authenticationFinished = true;
     if (AuthFlowPolicy.shouldCreateProfile(
       credential.additionalUserInfo?.isNewUser,
     )) {
@@ -61,42 +80,17 @@ class AuthFlowController {
         }
         break;
       case ProtectedAction.productSubmission:
-        if (Get.isRegistered<ProductAddController>()) {
-          await Get.find<ProductAddController>().submitAfterAuthentication();
-        }
+        Get.snackbar(
+          'Submission unavailable',
+          'Product submission is not available yet.',
+          snackPosition: SnackPosition.BOTTOM,
+        );
         break;
       case ProtectedAction.account:
         Get.toNamed(AppRoutes.account);
         break;
-      case ProtectedAction.feedback:
-        final payload = request?.payload;
-        if (payload != null && Get.isRegistered<ProductController>()) {
-          await Get.find<ProductController>().submitFeedback(
-            payload['message']?.toString() ?? '',
-          );
-        }
-        break;
       case null:
         break;
-    }
-  }
-
-  static Future<void> _syncGuestHistory() async {
-    if (!Get.isRegistered<HistoryController>()) return;
-    try {
-      await Get.find<HistoryController>().uploadGuestHistory();
-    } on BackendApiException catch (error) {
-      Get.snackbar(
-        'History sync unavailable',
-        error.message,
-        snackPosition: SnackPosition.BOTTOM,
-      );
-    } on FormatException {
-      Get.snackbar(
-        'History sync unavailable',
-        'Saved scan history could not be read for upload.',
-        snackPosition: SnackPosition.BOTTOM,
-      );
     }
   }
 }
