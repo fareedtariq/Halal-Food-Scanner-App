@@ -16,8 +16,8 @@ class LoginView extends StatelessWidget {
     final controller = Get.put(LoginController());
     final request = AuthFlowController.requestFrom(Get.arguments);
     final title = switch (request?.action) {
-      ProtectedAction.favorite => 'Sign in to save this product',
-      ProtectedAction.productSubmission => 'Sign in to submit a product',
+      ProtectedAction.favorite => 'Sign in to save this\nproduct',
+      ProtectedAction.productSubmission => 'Sign in to submit a\nproduct',
       _ => 'Sign in',
     };
 
@@ -65,16 +65,22 @@ class PhoneEntryContent extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 26, 20, 24),
               children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 24,
-                    height: 1.2,
-                    fontWeight: FontWeight.w700,
-                    color: DesignTokens.text,
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: SizedBox(
+                    width: 300,
+                    child: Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 26,
+                        height: 1.25,
+                        fontWeight: FontWeight.w700,
+                        color: DesignTokens.text,
+                      ),
+                    ),
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 11),
                 const Text(
                   'We will send a code by SMS. Standard SMS charges may apply.',
                   style: TextStyle(
@@ -83,20 +89,12 @@ class PhoneEntryContent extends StatelessWidget {
                     color: DesignTokens.mutedText,
                   ),
                 ),
-                const SizedBox(height: 36),
-                Container(
-                  height: 58,
-                  decoration: BoxDecoration(
-                    color: DesignTokens.card,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFB7C4BF)),
-                  ),
-                  child: PhoneNumberField(
-                    controller: phoneController,
-                    onInputChanged: onPhoneChanged,
-                    scaleWidth: (value) => value,
-                    scaleHeight: (value) => value,
-                  ),
+                const SizedBox(height: 22),
+                PhoneNumberField(
+                  controller: phoneController,
+                  onInputChanged: onPhoneChanged,
+                  scaleWidth: (value) => value,
+                  scaleHeight: (value) => value,
                 ),
               ],
             ),

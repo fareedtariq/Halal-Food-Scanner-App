@@ -67,7 +67,7 @@ class ProfileSetupContent extends StatelessWidget {
                       color: DesignTokens.text,
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 5),
                   TextFormField(
                     controller: controller.firstNameCtrl,
                     textCapitalization: TextCapitalization.words,
@@ -81,7 +81,7 @@ class ProfileSetupContent extends StatelessWidget {
                       color: DesignTokens.text,
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 17),
                   const Text(
                     'City (optional)',
                     style: TextStyle(
@@ -90,7 +90,7 @@ class ProfileSetupContent extends StatelessWidget {
                       color: DesignTokens.text,
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 7),
                   TextFormField(
                     controller: controller.cityCtrl,
                     textCapitalization: TextCapitalization.words,
@@ -156,7 +156,7 @@ class ProfileSetupContent extends StatelessWidget {
     hintText: hint,
     filled: true,
     fillColor: DesignTokens.card,
-    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
     enabledBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(12),
       borderSide: const BorderSide(color: Color(0xFFB7C4BF)),

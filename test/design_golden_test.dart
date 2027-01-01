@@ -285,7 +285,7 @@ Future<void> _matchGolden(WidgetTester tester, String name) async {
 }
 
 PhoneEntryContent _phoneEntry(String title) {
-  final controller = TextEditingController(text: '3001234567');
+  final controller = TextEditingController();
   return PhoneEntryContent(
     title: title,
     phoneController: controller,
