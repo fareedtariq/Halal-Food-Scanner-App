@@ -5,6 +5,10 @@ import 'package:openfoodfacts/openfoodfacts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class SearchController extends GetxController {
+  SearchController({this.loadPopularProducts = true});
+
+  final bool loadPopularProducts;
+
   // --- State ---
   var productList = <Product>[].obs;
   var isLoading = false.obs;
@@ -43,7 +47,7 @@ class SearchController extends GetxController {
       isSearchActive.value = searchFocusNode.hasFocus;
     });
 
-    fetchInitialProducts();
+    if (loadPopularProducts) fetchInitialProducts();
   }
 
   @override
@@ -55,7 +59,10 @@ class SearchController extends GetxController {
   }
 
   void _onScroll() {
-    if (scrollController.hasClients && scrollController.position.pixels >= scrollController.position.maxScrollExtent - 400) {
+    if (scrollController.hasClients &&
+        scrollController.position.maxScrollExtent > 0 &&
+        scrollController.position.pixels >=
+            scrollController.position.maxScrollExtent - 400) {
       if (!isLoading.value && !isLoadingMore.value && _hasMoreData) {
         _loadNextPage();
       }
@@ -117,23 +124,32 @@ class SearchController extends GetxController {
     }
 
     try {
-      ProductSearchQueryConfiguration configuration = ProductSearchQueryConfiguration(
-        parametersList: [
-          if (query.isNotEmpty) SearchTerms(terms: [query]),
-          PageSize(size: _pageSize),
-          PageNumber(page: _currentPage),
-          const SortBy(option: SortOption.POPULARITY),
-        ],
-        language: OpenFoodFactsLanguage.ENGLISH,
-        fields: [
-          ProductField.NAME, ProductField.BRANDS, ProductField.QUANTITY,
-          ProductField.IMAGE_FRONT_SMALL_URL, ProductField.IMAGE_FRONT_URL,
-          ProductField.NUTRISCORE, ProductField.NOVA_GROUP, ProductField.BARCODE,
-        ],
-        version: ProductQueryVersion.v3,
-      );
+      ProductSearchQueryConfiguration configuration =
+          ProductSearchQueryConfiguration(
+            parametersList: [
+              if (query.isNotEmpty) SearchTerms(terms: [query]),
+              PageSize(size: _pageSize),
+              PageNumber(page: _currentPage),
+              const SortBy(option: SortOption.POPULARITY),
+            ],
+            language: OpenFoodFactsLanguage.ENGLISH,
+            fields: [
+              ProductField.NAME,
+              ProductField.BRANDS,
+              ProductField.QUANTITY,
+              ProductField.IMAGE_FRONT_SMALL_URL,
+              ProductField.IMAGE_FRONT_URL,
+              ProductField.NUTRISCORE,
+              ProductField.NOVA_GROUP,
+              ProductField.BARCODE,
+            ],
+            version: ProductQueryVersion.v3,
+          );
 
-      SearchResult result = await OpenFoodAPIClient.searchProducts(null, configuration);
+      SearchResult result = await OpenFoodAPIClient.searchProducts(
+        null,
+        configuration,
+      );
 
       if (result.products != null && result.products!.isNotEmpty) {
         await _writeSearchCache(query, _currentPage, result.products!);

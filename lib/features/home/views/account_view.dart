@@ -1,7 +1,11 @@
-import 'dart:convert';
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../../routes/app_routes.dart';
+import '../../../utils/constants/design_tokens.dart';
+import '../../../widgets/design/design_widgets.dart';
+import '../../authentication/controller/auth_flow_controller.dart';
+import '../../authentication/controller/auth_flow_policy.dart';
+import '../../authentication/models/user_model.dart';
 import '../controller/account_controller.dart';
 
 class AccountScreen extends StatelessWidget {
@@ -10,386 +14,311 @@ class AccountScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final controller = Get.put(AccountController());
-
-    // --- Responsive Helpers ---
-    final screenWidth = MediaQuery.of(context).size.width;
-    final screenHeight = MediaQuery.of(context).size.height;
-
-    const baseWidth = 440.0;
-    const baseHeight = 956.0;
-
-    double sw(double w) => w * screenWidth / baseWidth;
-    double sh(double h) => h * screenHeight / baseHeight;
-    // --------------------------
-
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FA),
-      extendBodyBehindAppBar: true,
+      backgroundColor: DesignTokens.background,
+      body: SafeArea(
+        child: Obx(() {
+          if (controller.isLoading.value) {
+            return const Center(
+              child: CircularProgressIndicator(color: DesignTokens.forest),
+            );
+          }
+          return AccountContent(
+            user: controller.user.value,
+            isLoggingOut: controller.isLoggingOut.value,
+            onContinue: () => AuthFlowController.requireAuthentication(
+              const AuthFlowRequest(action: ProtectedAction.account),
+            ),
+            onFavorites: () {
+              if (controller.user.value == null) {
+                AuthFlowController.requireAuthentication(
+                  const AuthFlowRequest(action: ProtectedAction.favorites),
+                );
+              } else {
+                Get.toNamed(AppRoutes.favorites);
+              }
+            },
+            onMeanings: () => Get.toNamed(AppRoutes.meanings),
+            onHelp: () => Get.toNamed(AppRoutes.help),
+            onPrivacy: () => Get.toNamed(AppRoutes.privacy),
+            onLogout: controller.logout,
+          );
+        }),
+      ),
+    );
+  }
+}
 
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        toolbarHeight: sh(90),
-        automaticallyImplyLeading: false,
-        title: Row(
+class AccountContent extends StatelessWidget {
+  const AccountContent({
+    super.key,
+    required this.user,
+    required this.isLoggingOut,
+    required this.onContinue,
+    required this.onFavorites,
+    required this.onMeanings,
+    required this.onHelp,
+    required this.onPrivacy,
+    required this.onLogout,
+  });
+
+  final UserModel? user;
+  final bool isLoggingOut;
+  final VoidCallback onContinue;
+  final VoidCallback onFavorites;
+  final VoidCallback onMeanings;
+  final VoidCallback onHelp;
+  final VoidCallback onPrivacy;
+  final VoidCallback onLogout;
+
+  bool get isSignedIn => user != null;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(20, 23, 20, 17),
+        child: const DesignPageHeader(title: 'Profile'),
+      ),
+      Expanded(
+        child: ListView(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
           children: [
-            Container(
-              decoration: BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
-                    blurRadius: 10,
-                    offset: const Offset(0, 2),
+            if (isSignedIn)
+              _SignedInCard(user: user!)
+            else
+              _GuestCard(onContinue: onContinue),
+            const SizedBox(height: 12),
+            if (isSignedIn) ...[
+              _ProfileLink(
+                title: 'Favorites',
+                subtitle: 'Products you saved',
+                onTap: onFavorites,
+              ),
+              const SizedBox(height: 12),
+            ],
+            _ProfileLink(
+              title: 'What the results mean',
+              subtitle: 'Haram, Doubtful and more',
+              onTap: onMeanings,
+            ),
+            if (!isSignedIn) ...[
+              const SizedBox(height: 12),
+              _ProfileLink(
+                title: 'Help and feedback',
+                subtitle: 'Questions or a wrong result',
+                onTap: onHelp,
+              ),
+              const SizedBox(height: 12),
+              _ProfileLink(
+                title: 'Privacy',
+                subtitle: 'What the app stores',
+                onTap: onPrivacy,
+              ),
+            ],
+          ],
+        ),
+      ),
+      if (isSignedIn)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+          child: SizedBox(
+            width: double.infinity,
+            height: 56,
+            child: OutlinedButton(
+              onPressed: isLoggingOut ? null : onLogout,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: const Color(0xFFB63D34),
+                backgroundColor: DesignTokens.card,
+                side: BorderSide.none,
+                shape: const StadiumBorder(),
+              ),
+              child: isLoggingOut
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Color(0xFFB63D34),
+                      ),
+                    )
+                  : const Text(
+                      'Log out',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+            ),
+          ),
+        ),
+    ],
+  );
+}
+
+class _GuestCard extends StatelessWidget {
+  const _GuestCard({required this.onContinue});
+
+  final VoidCallback onContinue;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    height: 176,
+    padding: const EdgeInsets.all(20),
+    decoration: BoxDecoration(
+      color: DesignTokens.forest,
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'You are a guest',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'Sign in to set up your profile. Scanning works without it.',
+          maxLines: 2,
+          style: TextStyle(color: Colors.white, fontSize: 13, height: 1.4),
+        ),
+        const SizedBox(height: 18),
+        SizedBox(
+          width: double.infinity,
+          height: 50,
+          child: ElevatedButton(
+            onPressed: onContinue,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: DesignTokens.gold,
+              foregroundColor: DesignTokens.forest,
+              elevation: 0,
+              shape: const StadiumBorder(),
+            ),
+            child: const Text(
+              'Continue with phone',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _SignedInCard extends StatelessWidget {
+  const _SignedInCard({required this.user});
+
+  final UserModel user;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = '${user.firstName} ${user.lastName}'.trim();
+    final displayName = name.isEmpty ? user.phone : name;
+    final details = [
+      if (user.city.trim().isNotEmpty) user.city.trim(),
+      _maskPhone(user.phone),
+    ].where((part) => part.isNotEmpty).join(' · ');
+
+    return Container(
+      height: 88,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: DesignTokens.forest,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            displayName,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            details,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 13,
+              height: 1.4,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static String _maskPhone(String phone) {
+    final digits = phone.replaceAll(RegExp(r'\D'), '');
+    if (digits.length <= 10) return phone;
+    return '+${digits.substring(0, digits.length - 10)} ••• ••• ${digits.substring(digits.length - 4)}';
+  }
+}
+
+class _ProfileLink extends StatelessWidget {
+  const _ProfileLink({
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: '$title, $subtitle',
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: DesignCard(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12.5),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: DesignTokens.text,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: DesignTokens.mutedText,
+                    ),
                   ),
                 ],
               ),
-              child: IconButton(
-                icon: const Icon(Icons.arrow_back_rounded, size: 20),
-                color: Colors.black,
-                onPressed: () => Get.back(),
-                tooltip: 'Back',
-              ),
             ),
-            SizedBox(width: sw(16)),
-            Text(
-              "Account",
-              style: TextStyle(
-                fontSize: sw(24),
-                fontWeight: FontWeight.w700,
-                color: Colors.black,
-                letterSpacing: -0.5,
-              ),
+            const DesignIcon(
+              'assets/design/icons/chevron-right.svg',
+              size: 16,
+              color: DesignTokens.text,
             ),
           ],
         ),
       ),
-    body: Obx(() {
-        if (controller.isLoading.value) {
-          return const Center(child: CircularProgressIndicator(color: Color(0xFF2E8B57)));
-        }
-
-        if (controller.user.value == null) {
-          return const Center(child: Text("No Profile Information Found"));
-        }
-
-        final userData = controller.user.value!;
-
-        return SizedBox(
-          height: screenHeight,
-          child: Stack(
-            children: [
-              // 1. Modern Gradient Header
-              _buildModernHeader(sw, sh),
-
-              // 2. Main Content
-              Positioned.fill(
-                top: sh(120),
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.symmetric(horizontal: sw(24)),
-                  child: Column(
-                    children: [
-                      SizedBox(height: sh(20)),
-
-                      // 3. Floating Glass Card (Profile Info)
-                      _buildGlassProfileCard(userData, sw, sh),
-
-                      SizedBox(height: sh(30)),
-
-                      // 4. Content Sections
-                      _buildSectionTitle("Personal Details", sw),
-                      _buildModernInfoGroup([
-                        _buildInfoRow(Icons.email_rounded, "Email Address", userData.email, sw, sh),
-                        _buildDivider(),
-                        _buildInfoRow(Icons.phone_rounded, "Phone Number", userData.phone, sw, sh),
-                      ], sw),
-
-                      SizedBox(height: sh(24)),
-
-                      _buildSectionTitle("Location", sw),
-                      _buildModernInfoGroup([
-                        _buildInfoRow(Icons.location_city_rounded, "City", userData.city, sw, sh),
-                        _buildDivider(),
-                        _buildInfoRow(Icons.public_rounded, "Country", userData.country, sw, sh),
-                      ], sw),
-
-                      SizedBox(height: sh(40)),
-
-                      // 5. Premium Logout Button
-                      _buildPremiumLogoutButton(controller, sw, sh),
-
-                      SizedBox(height: sh(50)),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
-      }),
-    );
-  }
-
-  // --- COMPONENTS ---
-
-  Widget _buildModernHeader(double Function(double) sw, double Function(double) sh) {
-    return Container(
-      height: sh(380),
-      width: double.infinity,
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            Color(0xFF2E8B57), // Sea Green
-            Color(0xFF145231), // Deep Forest Green
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.only(
-          bottomLeft: Radius.circular(45),
-          bottomRight: Radius.circular(45),
-        ),
-      ),
-      child: Stack(
-        children: [
-          // Abstract pattern overlay
-          Positioned(
-            top: -100,
-            right: -100,
-            child: Container(
-              width: sw(300),
-              height: sw(300),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [Colors.white.withOpacity(0.1), Colors.transparent],
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            bottom: 50,
-            left: -50,
-            child: Container(
-              width: sw(200),
-              height: sw(200),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [Colors.white.withOpacity(0.08), Colors.transparent],
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildGlassProfileCard(dynamic userData, double Function(double) sw, double Function(double) sh) {
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(sw(24)),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(sw(30)),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF2E8B57).withOpacity(0.15),
-            blurRadius: 30,
-            offset: const Offset(0, 15),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          // Avatar with Glow
-          Container(
-            padding: EdgeInsets.all(sw(4)),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: Colors.white,
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.1),
-                  blurRadius: 10,
-                  spreadRadius: 2,
-                )
-              ],
-            ),
-            child: CircleAvatar(
-              radius: sw(55),
-              backgroundColor: Colors.grey[100],
-              backgroundImage: (userData.imageBase64 != null && userData.imageBase64!.isNotEmpty)
-                  ? MemoryImage(base64Decode(userData.imageBase64!.split(',').last))
-                  : const AssetImage('assets/images/profile_img_sample.jpg') as ImageProvider,
-            ),
-          ),
-          SizedBox(height: sh(16)),
-
-          // Text Info
-          Text(
-            "${userData.firstName} ${userData.lastName}",
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: sw(24),
-              fontWeight: FontWeight.w800,
-              color: const Color(0xFF1A1A1A),
-              letterSpacing: -0.5,
-            ),
-          ),
-          SizedBox(height: sh(8)),
-
-          // Badge
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: sw(16), vertical: sh(8)),
-            decoration: BoxDecoration(
-              color: const Color(0xFFE8F5E9),
-              borderRadius: BorderRadius.circular(sw(20)),
-              border: Border.all(color: const Color(0xFF2E8B57).withOpacity(0.3)),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.verified, color: const Color(0xFF2E8B57), size: sw(16)),
-                SizedBox(width: sw(6)),
-                Text(
-                  "Verified Member",
-                  style: TextStyle(
-                    color: const Color(0xFF2E8B57),
-                    fontSize: sw(12),
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSectionTitle(String title, double Function(double) sw) {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Padding(
-        padding: EdgeInsets.only(left: sw(8), bottom: sw(12)),
-        child: Text(
-          title,
-          style: TextStyle(
-            fontSize: sw(14),
-            fontWeight: FontWeight.w700,
-            color: Colors.grey[800],
-            letterSpacing: 0.5,
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildModernInfoGroup(List<Widget> children, double Function(double) sw) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(sw(24)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.grey.withOpacity(0.06),
-            blurRadius: 20,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(children: children),
-    );
-  }
-
-  Widget _buildInfoRow(IconData icon, String label, String value, double Function(double) sw, double Function(double) sh) {
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: sw(20), vertical: sh(18)),
-      child: Row(
-        children: [
-          Container(
-            padding: EdgeInsets.all(sw(10)),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF5F7FA),
-              borderRadius: BorderRadius.circular(sw(14)),
-            ),
-            child: Icon(icon, color: const Color(0xFF2E8B57), size: sw(22)),
-          ),
-          SizedBox(width: sw(16)),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: sw(12),
-                    color: Colors.grey[500],
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                SizedBox(height: sh(4)),
-                Text(
-                  value,
-                  style: TextStyle(
-                    fontSize: sw(16),
-                    color: const Color(0xFF1A1A1A),
-                    fontWeight: FontWeight.w600,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDivider() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Divider(height: 1, thickness: 1, color: Colors.grey[100]),
-    );
-  }
-
-  Widget _buildPremiumLogoutButton(AccountController controller, double Function(double) sw, double Function(double) sh) {
-    return GestureDetector(
-      onTap: controller.logout,
-      child: Container(
-        width: double.infinity,
-        height: sh(60),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(sw(20)),
-          border: Border.all(color: Colors.red.shade100),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.red.withOpacity(0.05),
-              blurRadius: 15,
-              offset: const Offset(0, 5),
-            ),
-          ],
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.logout_rounded, color: Colors.red.shade400, size: sw(22)),
-            SizedBox(width: sw(12)),
-            Text(
-              "Sign Out",
-              style: TextStyle(
-                color: Colors.red.shade400,
-                fontSize: sw(16),
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+    ),
+  );
 }

@@ -5,8 +5,6 @@ import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../routes/app_routes.dart';
-import '../../authentication/controller/auth_flow_controller.dart';
-import '../../authentication/controller/auth_flow_policy.dart';
 import '../../authentication/models/user_model.dart';
 import '../../../widgets/navbar/controller/nav_controller.dart';
 
@@ -20,13 +18,6 @@ class AccountController extends GetxController {
     super.onInit();
     if (FirebaseAuth.instance.currentUser == null) {
       isLoading.value = false;
-      Future.microtask(() {
-        final navigator = Get.key.currentState;
-        if (navigator?.canPop() ?? false) navigator!.pop<void>();
-        AuthFlowController.requireAuthentication(
-          const AuthFlowRequest(action: ProtectedAction.account),
-        );
-      });
       return;
     }
 
@@ -37,14 +28,18 @@ class AccountController extends GetxController {
     isLoading.value = true;
     try {
       final currentUser = FirebaseAuth.instance.currentUser;
+      if (currentUser == null) {
+        user.value = null;
+        return;
+      }
       final preferences = await SharedPreferences.getInstance();
       final profileJson = preferences.getString('user_profile');
       if (profileJson == null) {
         user.value = UserModel(
           firstName: '',
           lastName: '',
-          email: currentUser?.email ?? '',
-          phone: currentUser?.phoneNumber ?? '',
+          email: currentUser.email ?? '',
+          phone: currentUser.phoneNumber ?? '',
           country: '',
           city: '',
         );

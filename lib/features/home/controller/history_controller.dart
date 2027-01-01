@@ -44,7 +44,10 @@ class HistoryController extends GetxController {
   }
 
   // --- 2. Add Item ---
-  Future<void> addToHistory(Product product) async {
+  Future<void> addToHistory(
+    Product product, {
+    String status = 'unknown',
+  }) async {
     print("💾 Saving to History...");
 
     try {
@@ -56,7 +59,9 @@ class HistoryController extends GetxController {
 
       if (historyJson != null) {
         final List<dynamic> decoded = jsonDecode(historyJson);
-        currentList = decoded.map((item) => HistoryItem.fromJson(item)).toList();
+        currentList = decoded
+            .map((item) => HistoryItem.fromJson(item))
+            .toList();
       }
 
       // Remove duplicates
@@ -72,6 +77,7 @@ class HistoryController extends GetxController {
         imageUrl: product.imageFrontSmallUrl ?? product.imageFrontUrl ?? '',
         nutriScore: product.nutriscore ?? '',
         scanDate: DateTime.now(),
+        status: status,
       );
 
       // Add & Save
@@ -81,7 +87,6 @@ class HistoryController extends GetxController {
 
       print("✅ History Saved: ${newItem.productName}");
       await loadHistory();
-
     } catch (e) {
       print("❌ Failed to save history: $e");
     }
@@ -129,6 +134,7 @@ class HistoryItem {
   final String imageUrl;
   final String nutriScore;
   final DateTime scanDate;
+  final String status;
 
   HistoryItem({
     required this.barcode,
@@ -137,6 +143,7 @@ class HistoryItem {
     required this.imageUrl,
     required this.nutriScore,
     required this.scanDate,
+    this.status = 'unknown',
   });
 
   Map<String, dynamic> toJson() => {
@@ -146,6 +153,7 @@ class HistoryItem {
     'imageUrl': imageUrl,
     'nutriScore': nutriScore,
     'scanDate': scanDate.toIso8601String(),
+    'status': status,
   };
 
   factory HistoryItem.fromJson(Map<String, dynamic> json) {
@@ -156,6 +164,7 @@ class HistoryItem {
       imageUrl: json['imageUrl'] ?? '',
       nutriScore: json['nutriScore'] ?? '',
       scanDate: DateTime.parse(json['scanDate']),
+      status: json['status'] ?? 'unknown',
     );
   }
 }

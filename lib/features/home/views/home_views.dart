@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../utils/constants/design_tokens.dart';
 import '../../../widgets/design/design_widgets.dart';
-import '../../product/views/products_view.dart';
 import '../controller/home_controller.dart';
 import 'account_view.dart';
 import 'history_view.dart';
@@ -158,12 +157,16 @@ class HomeScreen extends StatelessWidget {
         Expanded(
           child: Obx(() {
             final products = controller.filteredProducts;
-            if (products.isEmpty) return const _EmptyRecentScans();
+            if (products.isEmpty) {
+              return const Align(
+                alignment: Alignment.topCenter,
+                child: _EmptyRecentScans(),
+              );
+            }
             return ListView.separated(
               padding: const EdgeInsets.only(bottom: 16),
               itemCount: products.length,
-              separatorBuilder: (context, index) =>
-                  const SizedBox(height: 10),
+              separatorBuilder: (context, index) => const SizedBox(height: 10),
               itemBuilder: (context, index) {
                 final product = products[index];
                 return _RecentScanCard(
