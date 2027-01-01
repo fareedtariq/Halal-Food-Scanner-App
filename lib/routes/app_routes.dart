@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 // --- Views ---
 import 'package:halal_scanner/features/splash/view/splash_view.dart';
 import '../features/home/views/account_view.dart';
+import '../features/home/views/favorites_view.dart';
 import '../features/home/views/home_views.dart';
 import '../features/authentication/views/login_view.dart';
 import '../features/authentication/views/otp_view.dart';
@@ -16,6 +17,7 @@ class AppRoutes {
   static const otp = '/otp';
   static const profile = '/profile';
   static const account = '/account';
+  static const favorites = '/favorites';
   static const home = '/home';
 
   static List<GetPage> routes = [
@@ -26,5 +28,6 @@ class AppRoutes {
     GetPage(name: profile, page: () => const ProfileScreen()),
     GetPage(name: home, page: () => HomeScreen()),
     GetPage(name: account, page: () => const AccountScreen()),
+    GetPage(name: favorites, page: () => const FavoritesScreen()),
   ];
 }

@@ -1,6 +1,9 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../authentication/controller/auth_flow_controller.dart';
+import '../../authentication/controller/auth_flow_policy.dart';
+import '../../../routes/app_routes.dart';
 import '../controller/account_controller.dart';
 import '../../../widgets/halal_lens_ui.dart';
 
@@ -53,10 +56,99 @@ class AccountScreen extends StatelessWidget {
         }
 
         if (controller.user.value == null) {
-          return const EmptyStateWidget(
-            icon: Icons.person_off_outlined,
-            title: 'Profile unavailable',
-            description: 'No account information is available right now.',
+          if (!controller.isGuest.value) {
+            return EmptyStateWidget(
+              icon: Icons.cloud_off_rounded,
+              title: 'Profile unavailable',
+              description:
+                  'Your account details could not be loaded. Check your connection and retry.',
+              actionLabel: 'Retry',
+              onAction: controller.loadUserData,
+            );
+          }
+          return SafeArea(
+            top: false,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 480),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(24),
+                    decoration: BoxDecoration(
+                      color: HalalLensColors.surface,
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(color: HalalLensColors.border),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const CircleAvatar(
+                          radius: 34,
+                          backgroundColor: HalalLensColors.avatarSurface,
+                          child: Icon(
+                            Icons.person_outline_rounded,
+                            color: HalalLensColors.primary,
+                            size: 34,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        const Text(
+                          'Guest profile',
+                          style: HalalLensTextStyles.guestProfileTitle,
+                        ),
+                        const SizedBox(height: 8),
+                        const Text(
+                          'You can scan, search, view products, and keep local scan history without an account. Sign in to access your account profile and favorites.',
+                          textAlign: TextAlign.center,
+                          style: HalalLensTextStyles.guestProfileBody,
+                        ),
+                        const SizedBox(height: 20),
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton(
+                            onPressed: () =>
+                                AuthFlowController.requireAuthentication(
+                                  const AuthFlowRequest(
+                                    action: ProtectedAction.account,
+                                  ),
+                                ),
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size.fromHeight(52),
+                              backgroundColor: HalalLensColors.primary,
+                              foregroundColor: Colors.white,
+                            ),
+                            child: const Text('Sign in'),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            onPressed: () =>
+                                AuthFlowController.requireAuthentication(
+                                  const AuthFlowRequest(
+                                    action: ProtectedAction.favorites,
+                                  ),
+                                ),
+                            icon: const Icon(Icons.favorite_border_rounded),
+                            label: const Text('Sign in to view favorites'),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: HalalLensColors.primary,
+                              minimumSize: const Size.fromHeight(52),
+                              side: const BorderSide(
+                                color: HalalLensColors.border,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
           );
         }
 
@@ -91,6 +183,23 @@ class AccountScreen extends StatelessWidget {
                   ),
                 ], sw),
                 SizedBox(height: sh(24)),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: () => Get.toNamed(AppRoutes.favorites),
+                    icon: const Icon(Icons.favorite_border_rounded),
+                    label: const Text('Favorites'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: HalalLensColors.primary,
+                      side: const BorderSide(color: HalalLensColors.border),
+                      minimumSize: Size.fromHeight(sh(54)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(sw(16)),
+                      ),
+                    ),
+                  ),
+                ),
+                SizedBox(height: sh(24)),
                 _buildSectionTitle('About HalalScans', sw),
                 Container(
                   width: double.infinity,
@@ -111,6 +220,33 @@ class AccountScreen extends StatelessWidget {
                 ),
                 SizedBox(height: sh(28)),
                 _buildPremiumLogoutButton(controller, sw, sh),
+                SizedBox(height: sh(10)),
+                Obx(
+                  () => SizedBox(
+                    width: double.infinity,
+                    child: TextButton.icon(
+                      onPressed: controller.isDeletingAccount.value
+                          ? null
+                          : () => _confirmAccountDeletion(context, controller),
+                      icon: controller.isDeletingAccount.value
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.delete_outline_rounded),
+                      label: Text(
+                        controller.isDeletingAccount.value
+                            ? 'Deleting account…'
+                            : 'Delete account',
+                      ),
+                      style: TextButton.styleFrom(
+                        foregroundColor: HalalLensColors.error,
+                        minimumSize: Size.fromHeight(sh(48)),
+                      ),
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -145,7 +281,7 @@ class AccountScreen extends StatelessWidget {
           Container(
             child: CircleAvatar(
               radius: sw(44),
-              backgroundColor: const Color(0xFFE7F2EB),
+              backgroundColor: HalalLensColors.avatarSurface,
               foregroundImage: _profileImage(userData),
               child: Text(
                 _initials(userData.firstName, userData.lastName),
@@ -203,16 +339,48 @@ class AccountScreen extends StatelessWidget {
     );
   }
 
-  ImageProvider _profileImage(dynamic userData) {
+  ImageProvider? _profileImage(dynamic userData) {
     final imageBase64 = userData.imageBase64?.toString() ?? '';
     if (imageBase64.isNotEmpty) {
       try {
         return MemoryImage(base64Decode(imageBase64.split(',').last));
       } on FormatException {
-        return const AssetImage('assets/images/profile_img_sample.jpg');
+        return null;
       }
     }
-    return const AssetImage('assets/images/profile_img_sample.jpg');
+    return null;
+  }
+
+  void _confirmAccountDeletion(
+    BuildContext context,
+    AccountController controller,
+  ) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete your account?'),
+        content: const Text(
+          'This permanently deletes your HalalScans account and its saved account data. This cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              Navigator.pop(dialogContext);
+              controller.deleteAccount();
+            },
+            style: FilledButton.styleFrom(
+              backgroundColor: HalalLensColors.error,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Delete account'),
+          ),
+        ],
+      ),
+    );
   }
 
   String _initials(String firstName, String lastName) {

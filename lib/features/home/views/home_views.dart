@@ -1,4 +1,3 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -7,8 +6,6 @@ import 'package:halal_scanner/features/home/views/account_view.dart';
 import 'package:halal_scanner/features/home/views/history_view.dart';
 import 'package:halal_scanner/features/home/views/search_view.dart';
 
-import '../../authentication/controller/auth_flow_controller.dart';
-import '../../authentication/controller/auth_flow_policy.dart';
 import '../controller/search_controller.dart' as home_search;
 import '../../../widgets/halal_lens_ui.dart';
 import '../controller/home_controller.dart';
@@ -47,10 +44,24 @@ const _historyIconSvg = '''
 </svg>
 ''';
 
-class HomeScreen extends StatelessWidget {
-  HomeScreen({super.key});
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
 
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
   final HomeController controller = Get.put(HomeController(), permanent: true);
+  final ScrollController _scrollController = ScrollController(
+    keepScrollOffset: false,
+  );
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -74,6 +85,7 @@ class HomeScreen extends StatelessWidget {
           body: SafeArea(
             bottom: false,
             child: CustomScrollView(
+              controller: _scrollController,
               slivers: [
                 SliverToBoxAdapter(
                   child: _buildHeader(topPadding: headerTopPadding),
@@ -119,15 +131,27 @@ class HomeScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 10),
-              const Text('HalalScans', style: HalalLensTextStyles.homeBrand),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'HalalScans',
+                    style: HalalLensTextStyles.homeBrand,
+                    maxLines: 1,
+                  ),
+                ),
+              ),
               const Spacer(),
               Semantics(
                 button: true,
                 label: 'Profile',
                 child: Material(
-                  color: const Color(0xFF124239),
+                  color: HalalLensColors.headerControl,
                   shape: const CircleBorder(
-                    side: BorderSide(color: Color(0xFF3D675E)),
+                    side: BorderSide(
+                      color: HalalLensColors.headerControlBorder,
+                    ),
                   ),
                   child: InkWell(
                     customBorder: const CircleBorder(),
@@ -400,7 +424,7 @@ class HomeScreen extends StatelessWidget {
       return const _ScanStatus('Haram', HalalLensColors.error);
     }
     if (status.contains('doubtful') || status.contains('mushbooh')) {
-      return const _ScanStatus('Doubtful', Color(0xFFB77C17));
+      return const _ScanStatus('Doubtful', HalalLensColors.warning);
     }
     return const _ScanStatus('Not verified', HalalLensColors.neutral);
   }
@@ -414,29 +438,45 @@ class HomeScreen extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+          padding: const EdgeInsets.fromLTRB(8, 8, 8, 12),
           child: Row(
             children: [
-              SizedBox(
-                width: 60,
-                height: 56,
+              Expanded(
                 child: _buildNavItem(
                   label: 'Home',
-                  svg: _homeIconSvg,
+                  icon: const _HomeSvgIcon(svg: _homeIconSvg, size: 22),
                   selected: true,
                   onTap: () {},
                 ),
               ),
-              const SizedBox(width: 12),
-              Expanded(child: _buildScanButton()),
-              const SizedBox(width: 12),
-              SizedBox(
-                width: 60,
-                height: 56,
+              Expanded(
+                child: _buildNavItem(
+                  label: 'Explore',
+                  icon: const Icon(
+                    Icons.search_rounded,
+                    color: HalalLensColors.neutral,
+                    size: 22,
+                  ),
+                  onTap: _openSearch,
+                ),
+              ),
+              SizedBox(width: 60, child: _buildScanButton()),
+              Expanded(
                 child: _buildNavItem(
                   label: 'History',
-                  svg: _historyIconSvg,
+                  icon: const _HomeSvgIcon(svg: _historyIconSvg, size: 22),
                   onTap: _openHistory,
+                ),
+              ),
+              Expanded(
+                child: _buildNavItem(
+                  label: 'Profile',
+                  icon: const Icon(
+                    Icons.person_outline_rounded,
+                    color: HalalLensColors.neutral,
+                    size: 22,
+                  ),
+                  onTap: _openProfile,
                 ),
               ),
             ],
@@ -448,7 +488,7 @@ class HomeScreen extends StatelessWidget {
 
   Widget _buildNavItem({
     required String label,
-    required String svg,
+    required Widget icon,
     required VoidCallback onTap,
     bool selected = false,
   }) {
@@ -462,9 +502,10 @@ class HomeScreen extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
           onTap: onTap,
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              _HomeSvgIcon(svg: svg, size: 22),
+              icon,
               const SizedBox(height: 2),
               FittedBox(
                 fit: BoxFit.scaleDown,
@@ -487,30 +528,28 @@ class HomeScreen extends StatelessWidget {
       button: true,
       label: 'Scan barcode',
       child: Material(
-        color: HalalLensColors.gold,
-        borderRadius: BorderRadius.circular(30),
+        color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(30),
+          customBorder: const CircleBorder(),
           onTap: controller.scanAction,
-          child: SizedBox(
-            height: 60,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const _HomeSvgIcon(svg: _scanIconSvg, size: 24),
-                    const SizedBox(width: 10),
-                    Text(
-                      'Scan barcode',
-                      style: HalalLensTextStyles.homeScanAction,
-                    ),
-                  ],
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: const BoxDecoration(
+                  color: HalalLensColors.gold,
+                  shape: BoxShape.circle,
+                ),
+                child: const Center(
+                  child: _HomeSvgIcon(svg: _scanIconSvg, size: 24),
                 ),
               ),
-            ),
+              const SizedBox(height: 2),
+              Text('Scan', style: HalalLensTextStyles.homeTabActive),
+            ],
           ),
         ),
       ),
@@ -533,77 +572,7 @@ class HomeScreen extends StatelessWidget {
   }
 
   void _openProfile() {
-    if (FirebaseAuth.instance.currentUser == null) {
-      _showGuestProfile();
-      return;
-    }
-
     Get.to(() => const AccountScreen(), transition: Transition.rightToLeft);
-  }
-
-  void _showGuestProfile() {
-    Get.bottomSheet<void>(
-      SafeArea(
-        top: false,
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-          decoration: const BoxDecoration(
-            color: HalalLensColors.background,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: HalalLensColors.border,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 20),
-              const Text(
-                'Guest profile',
-                style: HalalLensTextStyles.guestProfileTitle,
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'You are using HalalScans as a guest. Sign in to access your account profile and favorites.',
-                style: HalalLensTextStyles.guestProfileBody,
-              ),
-              const SizedBox(height: 18),
-              SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: FilledButton(
-                  onPressed: () {
-                    Get.back<void>();
-                    AuthFlowController.requireAuthentication(
-                      const AuthFlowRequest(action: ProtectedAction.account),
-                    );
-                  },
-                  style: FilledButton.styleFrom(
-                    backgroundColor: HalalLensColors.primary,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                  ),
-                  child: const Text('Sign in'),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-    );
   }
 
   void _showDeleteOption(int index, String title) {

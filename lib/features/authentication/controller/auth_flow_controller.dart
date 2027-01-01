@@ -60,13 +60,16 @@ class AuthFlowController {
               .toggleFavoriteAfterAuthentication();
         }
         break;
+      case ProtectedAction.favorites:
+        Get.offNamed(AppRoutes.favorites);
+        break;
       case ProtectedAction.productSubmission:
         if (Get.isRegistered<ProductAddController>()) {
           await Get.find<ProductAddController>().submitAfterAuthentication();
         }
         break;
       case ProtectedAction.account:
-        Get.toNamed(AppRoutes.account);
+        Get.offNamed(AppRoutes.account);
         break;
       case ProtectedAction.feedback:
         final payload = request?.payload;

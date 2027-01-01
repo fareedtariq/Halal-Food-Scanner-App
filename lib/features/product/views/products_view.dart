@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import '../../home/controller/home_controller.dart';
 import '../../home/views/home_views.dart';
+import 'result_meaning_view.dart';
 import '../controller/product_controller.dart';
 import '../../../widgets/halal_lens_ui.dart';
 
@@ -304,6 +305,18 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                     ? 'There is not enough product information to determine a halal status.'
                                     : 'This result is based on the product information currently available.',
                                 updatedText: updatedText,
+                              ),
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: TextButton.icon(
+                                  onPressed: () =>
+                                      Get.to(() => const ResultMeaningScreen()),
+                                  icon: const Icon(
+                                    Icons.info_outline_rounded,
+                                    size: 18,
+                                  ),
+                                  label: const Text('Understanding results'),
+                                ),
                               ),
                               if (listedClaims.isNotEmpty) ...[
                                 const SizedBox(height: 12),

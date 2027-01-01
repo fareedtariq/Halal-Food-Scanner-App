@@ -1,33 +1,36 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:get/get.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../authentication/models/user_model.dart';
-import '../../authentication/controller/auth_flow_controller.dart';
-import '../../authentication/controller/auth_flow_policy.dart';
 import '../../../widgets/navbar/controller/nav_controller.dart';
 import '../../../services/backend_api_service.dart';
+import '../../../routes/app_routes.dart';
 
 class AccountController extends GetxController {
   // Observables
   var user = Rxn<UserModel>(); // Holds the user data
   var isLoading = true.obs;
   var isLoggingOut = false.obs;
+  var isDeletingAccount = false.obs;
+  var isGuest = false.obs;
+  StreamSubscription<User?>? _authSubscription;
 
   @override
   void onInit() {
     super.onInit();
-    if (FirebaseAuth.instance.currentUser == null) {
-      Future.microtask(() {
-        final navigator = Get.key.currentState;
-        if (navigator?.canPop() ?? false) navigator!.pop<void>();
-        AuthFlowController.requireAuthentication(
-          const AuthFlowRequest(action: ProtectedAction.account),
-        );
-      });
-    } else {
-      loadUserData();
-    }
+    isGuest.value = FirebaseAuth.instance.currentUser == null;
+    if (isGuest.value) isLoading.value = false;
+    _authSubscription = FirebaseAuth.instance.authStateChanges().listen((user) {
+      isGuest.value = user == null;
+      if (user == null) {
+        this.user.value = null;
+        isLoading.value = false;
+      } else {
+        loadUserData();
+      }
+    });
   }
 
   // Fetch data from Local Storage
@@ -86,8 +89,32 @@ class AccountController extends GetxController {
     }
   }
 
+  Future<void> deleteAccount() async {
+    if (isDeletingAccount.value) return;
+    isDeletingAccount.value = true;
+    try {
+      await Get.find<BackendApiService>().deleteAccount();
+      Get.offAllNamed(AppRoutes.home);
+    } on BackendApiException catch (error) {
+      Get.snackbar(
+        'Account not deleted',
+        error.message,
+        snackPosition: SnackPosition.BOTTOM,
+      );
+    } on FirebaseAuthException catch (error) {
+      Get.snackbar(
+        'Account deletion failed',
+        error.message ?? 'Please try again.',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+    } finally {
+      isDeletingAccount.value = false;
+    }
+  }
+
   @override
   void onClose() {
+    _authSubscription?.cancel();
     if (Get.isRegistered<BottomNavbarController>()) {
       Get.find<BottomNavbarController>().changeTab(0);
     }

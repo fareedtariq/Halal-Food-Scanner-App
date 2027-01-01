@@ -15,6 +15,9 @@ class HalalLensColors {
   static const textPrimary = Color(0xFF12201C);
   static const textSecondary = Color(0xFF51605B);
   static const border = Color(0xFFDCE3DE);
+  static const headerControl = Color(0xFF124239);
+  static const headerControlBorder = Color(0xFF3D675E);
+  static const avatarSurface = Color(0xFFE7F2EB);
 }
 
 class HalalLensTextStyles {
