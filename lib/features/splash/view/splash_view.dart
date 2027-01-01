@@ -5,59 +5,57 @@ import '../../../utils/constants/design_tokens.dart';
 import '../../../widgets/design/design_widgets.dart';
 
 class SplashView extends StatelessWidget {
-  const SplashView({super.key});
+  const SplashView({super.key, this.controller});
+
+  final SplashController? controller;
 
   @override
   Widget build(BuildContext context) {
     // Directly create instance here
-    final controller = Get.put(SplashController());
+    final SplashController controller =
+        this.controller ?? Get.put<SplashController>(SplashController());
 
     return Obx(
       () => Scaffold(
         backgroundColor: DesignTokens.forest,
-        body: SafeArea(
-          child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                AnimatedOpacity(
-                  opacity: controller.logoOpacity.value,
-                  duration: const Duration(milliseconds: 800),
-                  child: const DesignIcon(
-                    'assets/design/icons/logo-large.svg',
-                    size: 96,
-                  ),
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AnimatedOpacity(
+                opacity: controller.logoOpacity.value,
+                duration: const Duration(milliseconds: 800),
+                child: const DesignIcon(
+                  'assets/design/icons/logo-large.svg',
+                  size: 96,
                 ),
-                const SizedBox(height: 20),
-                AnimatedOpacity(
-                  opacity: controller.titleOpacity.value,
-                  duration: const Duration(milliseconds: 800),
-                  child: Transform.translate(
-                    offset: Offset(0, controller.titleOffset.value),
-                    child: const Text(
-                      'HalalScans',
-                      style: TextStyle(
-                        fontSize: 30,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                AnimatedOpacity(
-                  opacity: controller.subtitleOpacity.value,
-                  duration: const Duration(milliseconds: 800),
+              ),
+              const SizedBox(height: 20),
+              AnimatedOpacity(
+                opacity: controller.titleOpacity.value,
+                duration: const Duration(milliseconds: 800),
+                child: Transform.translate(
+                  offset: Offset(0, controller.titleOffset.value),
                   child: const Text(
-                    'Check it before you eat it.',
+                    'HalalScans',
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: 30,
+                      fontWeight: FontWeight.w700,
                       color: Colors.white,
                     ),
                   ),
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(height: 16),
+              AnimatedOpacity(
+                opacity: controller.subtitleOpacity.value,
+                duration: const Duration(milliseconds: 800),
+                child: const Text(
+                  'Check it before you eat it.',
+                  style: TextStyle(fontSize: 13, color: Colors.white),
+                ),
+              ),
+            ],
           ),
         ),
       ),

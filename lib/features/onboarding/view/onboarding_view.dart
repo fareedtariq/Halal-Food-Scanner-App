@@ -6,34 +6,48 @@ import '../../../utils/constants/design_tokens.dart';
 import '../../../widgets/design/design_widgets.dart';
 
 class OnboardingView extends StatelessWidget {
-  const OnboardingView({super.key});
+  const OnboardingView({super.key, this.controller});
+
+  final OnboardingController? controller;
 
   @override
   Widget build(BuildContext context) {
-    final controller = Get.put(OnboardingController());
+    final OnboardingController controller =
+        this.controller ??
+        Get.put<OnboardingController>(OnboardingController());
 
     return Scaffold(
       backgroundColor: DesignTokens.forest,
       body: SafeArea(
+        bottom: false,
         child: Obx(
           () => Column(
             children: [
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  onPressed: controller.isCompleting.value
-                      ? null
-                      : controller.completeOnboarding,
-                  style: TextButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 8,
+              SizedBox(
+                height: 72,
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: TextButton(
+                      onPressed: controller.isCompleting.value
+                          ? null
+                          : controller.completeOnboarding,
+                      style: TextButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 32,
+                          vertical: 8,
+                        ),
+                      ),
+                      child: const Text(
+                        'Skip',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ),
-                  ),
-                  child: const Text(
-                    'Skip',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
                   ),
                 ),
               ),
@@ -44,73 +58,81 @@ class OnboardingView extends StatelessWidget {
                   children: const [
                     _OnboardingArtwork(
                       asset: 'assets/design/icons/onboarding-barcode.svg',
+                      width: 238,
+                      height: 182,
                     ),
                     _OnboardingArtwork(secondPage: true),
                     _OnboardingArtwork(
                       asset: 'assets/design/icons/onboarding-camera.svg',
-                      width: 200,
-                      height: 170,
+                      width: 210,
+                      height: 175,
                     ),
                   ],
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: List.generate(
-                        3,
-                        (index) => AnimatedContainer(
-                          duration: const Duration(milliseconds: 180),
-                          margin: const EdgeInsets.only(right: 6),
-                          width: controller.currentPage.value == index ? 12 : 4,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: controller.currentPage.value == index
-                                ? DesignTokens.gold
-                                : const Color(0xFF51605B),
-                            borderRadius: BorderRadius.circular(4),
+              SizedBox(
+                height: 270,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: List.generate(
+                          3,
+                          (index) => AnimatedContainer(
+                            duration: const Duration(milliseconds: 180),
+                            margin: const EdgeInsets.only(right: 6),
+                            width: controller.currentPage.value == index
+                                ? 24
+                                : 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              color: controller.currentPage.value == index
+                                  ? DesignTokens.gold
+                                  : const Color(0xFF51605B),
+                              borderRadius: BorderRadius.circular(4),
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 14),
-                    Text(
-                      _titles[controller.currentPage.value],
-                      style: const TextStyle(
-                        fontSize: 18,
-                        height: 1.25,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
+                      const SizedBox(height: 16),
+                      Text(
+                        _titles[controller.currentPage.value],
+                        style: const TextStyle(
+                          fontSize: 32,
+                          height: 1.2,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      _subtitles[controller.currentPage.value],
-                      style: const TextStyle(
-                        fontSize: 12,
-                        height: 1.4,
-                        color: Colors.white,
+                      const SizedBox(height: 18),
+                      Text(
+                        _subtitles[controller.currentPage.value],
+                        style: const TextStyle(
+                          fontSize: 15,
+                          height: 1.5,
+                          color: Colors.white,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 20),
-                    DesignPrimaryButton(
-                      label: controller.currentPage.value == 2
-                          ? 'Get started'
-                          : 'Next',
-                      loading: controller.isCompleting.value,
-                      onPressed: controller.isCompleting.value
-                          ? null
-                          : controller.nextPage,
-                      height: 56,
-                    ),
-                  ],
+                      const Spacer(),
+                      DesignPrimaryButton(
+                        label: controller.currentPage.value == 2
+                            ? 'Get started'
+                            : 'Next',
+                        loading: controller.isCompleting.value,
+                        onPressed: controller.isCompleting.value
+                            ? null
+                            : controller.nextPage,
+                        height: 56,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
           ),
+        ),
       ),
     );
   }
@@ -157,11 +179,11 @@ class _OnboardingArtwork extends StatelessWidget {
             for (var index = 0; index < colors.length; index++) ...[
               if (index > 0) const SizedBox(width: 8),
               Container(
-                width: 18,
-                height: 70,
+                width: 34,
+                height: 140,
                 decoration: BoxDecoration(
                   color: colors[index],
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(17),
                 ),
               ),
             ],
