@@ -68,13 +68,13 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             Row(
               children: [
                 const DesignBackButton(),
-                const SizedBox(width: 12),
+                const SizedBox(width: 8),
                 const Expanded(
                   child: Text(
                     'Product',
                     style: TextStyle(
                       fontSize: 22,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w800,
                       color: DesignTokens.text,
                     ),
                   ),
@@ -90,7 +90,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               style: const TextStyle(
                 fontSize: 24,
                 height: 1.2,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w800,
                 color: DesignTokens.text,
               ),
             ),
@@ -106,7 +106,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             ),
             const SizedBox(height: 15),
             DesignCard(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+              padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -114,7 +114,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     'Ingredients',
                     style: TextStyle(
                       fontSize: 15,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w800,
                       color: DesignTokens.text,
                     ),
                   ),
@@ -123,7 +123,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     _controller.ingredients,
                     style: const TextStyle(
                       fontSize: 14,
-                      height: 1.45,
+                      height: 1.5,
                       color: DesignTokens.mutedText,
                     ),
                   ),
@@ -246,12 +246,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         Row(
           children: [
             const DesignBackButton(),
-            const SizedBox(width: 12),
+            const SizedBox(width: 8),
             const Text(
               'Product',
               style: TextStyle(
                 fontSize: 22,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w800,
                 color: DesignTokens.text,
               ),
             ),
