@@ -3,11 +3,16 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:openfoodfacts/openfoodfacts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../services/product_catalog_api.dart';
 
 class SearchController extends GetxController {
-  SearchController({this.loadPopularProducts = true});
-
   final bool loadPopularProducts;
+  final ProductCatalogApi _catalogApi;
+
+  SearchController({
+    this.loadPopularProducts = true,
+    ProductCatalogApi? catalogApi,
+  }) : _catalogApi = catalogApi ?? ProductCatalogApi();
 
   // --- State ---
   var productList = <Product>[].obs;
@@ -36,10 +41,6 @@ class SearchController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    OpenFoodAPIConfiguration.userAgent = UserAgent(
-      name: 'HalalScans',
-      version: '1.0.0',
-    );
     scrollController = ScrollController();
     scrollController.addListener(_onScroll);
 
@@ -124,39 +125,19 @@ class SearchController extends GetxController {
     }
 
     try {
-      ProductSearchQueryConfiguration configuration =
-          ProductSearchQueryConfiguration(
-            parametersList: [
-              if (query.isNotEmpty) SearchTerms(terms: [query]),
-              PageSize(size: _pageSize),
-              PageNumber(page: _currentPage),
-              const SortBy(option: SortOption.POPULARITY),
-            ],
-            language: OpenFoodFactsLanguage.ENGLISH,
-            fields: [
-              ProductField.NAME,
-              ProductField.BRANDS,
-              ProductField.QUANTITY,
-              ProductField.IMAGE_FRONT_SMALL_URL,
-              ProductField.IMAGE_FRONT_URL,
-              ProductField.NUTRISCORE,
-              ProductField.NOVA_GROUP,
-              ProductField.BARCODE,
-            ],
-            version: ProductQueryVersion.v3,
-          );
-
-      SearchResult result = await OpenFoodAPIClient.searchProducts(
-        null,
-        configuration,
+      final result = await _catalogApi.search(
+        query: query,
+        page: _currentPage,
+        pageSize: _pageSize,
       );
+      _hasMoreData = result.hasMore;
 
-      if (result.products != null && result.products!.isNotEmpty) {
-        await _writeSearchCache(query, _currentPage, result.products!);
+      if (result.products.isNotEmpty) {
+        await _writeSearchCache(query, _currentPage, result.products);
         if (isLoadMore) {
-          productList.addAll(result.products!);
+          productList.addAll(result.products);
         } else {
-          productList.assignAll(result.products!);
+          productList.assignAll(result.products);
         }
       } else {
         _hasMoreData = false;

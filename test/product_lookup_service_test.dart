@@ -10,11 +10,10 @@ void main() {
       SharedPreferences.setMockInitialValues({});
     });
 
-    test('uses API v3.6 and requests focused fields', () async {
+    test('uses the database-backed catalog API', () async {
       final client = MockClient((request) async {
-        expect(request.url.path, contains('/api/v3.6/product/12345.json'));
-        expect(request.url.queryParameters['fields'], contains('ingredients'));
-        expect(request.headers['user-agent'], 'HalalScans/1.0');
+        expect(request.url.path, '/api/v1/products/12345');
+        expect(request.headers['accept'], 'application/json');
         return http.Response(
           '{"status":"product_found","product":{"product_name":"Test food","ingredients_text":"flour, water","completeness":0.9}}',
           200,
@@ -30,7 +29,7 @@ void main() {
     test('classifies a complete product as found', () async {
       final client = MockClient(
         (_) async => http.Response(
-          '{"status":1,"product":{"product_name":"Test food","ingredients_text":"flour, water"}}',
+          '{"status":"product_found","product":{"product_name":"Test food","ingredients_text":"flour, water"}}',
           200,
         ),
       );
@@ -47,7 +46,7 @@ void main() {
       () async {
         final client = MockClient(
           (_) async => http.Response(
-            '{"status":1,"product":{"product_name":"Test food"}}',
+            '{"status":"product_found","product":{"product_name":"Test food"}}',
             200,
           ),
         );
@@ -62,7 +61,7 @@ void main() {
 
     test('classifies an explicit missing product as not found', () async {
       final client = MockClient(
-        (_) async => http.Response('{"status":0,"product":null}', 200),
+        (_) async => http.Response('{"status":"product_not_found"}', 404),
       );
       final service = ProductLookupService(client: client);
 
