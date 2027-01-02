@@ -7,6 +7,8 @@ import '../../home/controller/home_controller.dart';
 import '../../../services/product_lookup_service.dart';
 import '../../authentication/controller/auth_flow_controller.dart';
 import '../../authentication/controller/auth_flow_policy.dart';
+import 'favorites_controller.dart';
+import 'product_status_classifier.dart';
 
 class ProductController extends GetxController {
   final ProductLookupService _productLookupService = ProductLookupService();
@@ -14,6 +16,8 @@ class ProductController extends GetxController {
   var isLoading = true.obs;
   var isFavorite = false.obs;
   var lookupErrorMessage = ''.obs;
+  var isLookupFromCache = false.obs;
+  var isLookupDataStale = false.obs;
 
   // Variable to explain WHY a status was chosen (e.g. "Contains E120")
   var statusReason = "".obs;
@@ -25,6 +29,8 @@ class ProductController extends GetxController {
   }) async {
     isLoading.value = true;
     lookupErrorMessage.value = '';
+    isLookupFromCache.value = false;
+    isLookupDataStale.value = false;
     productData.clear();
     statusReason.value = '';
 
@@ -36,6 +42,8 @@ class ProductController extends GetxController {
         switch (result.outcome) {
           case ProductLookupOutcome.found:
           case ProductLookupOutcome.incomplete:
+            isLookupFromCache.value = result.isFromCache;
+            isLookupDataStale.value = result.isStale;
             await _setProduct(barcode, result.product!);
             break;
           case ProductLookupOutcome.notFound:
@@ -57,6 +65,9 @@ class ProductController extends GetxController {
 
   Future<void> _setProduct(String barcode, Map<String, dynamic> product) async {
     productData.value = {...product, 'barcode': barcode};
+    isFavorite.value =
+        Get.isRegistered<FavoritesController>() &&
+        Get.find<FavoritesController>().contains(barcode);
 
     try {
       final cleanProduct = Product(
@@ -66,7 +77,9 @@ class ProductController extends GetxController {
         imageFrontSmallUrl: product['image_front_small_url'] ?? '',
         nutriscore: product['nutriscore_grade'] ?? '',
       );
-      await Get.put(HistoryController()).addToHistory(cleanProduct);
+      await Get.put(
+        HistoryController(),
+      ).addToHistory(cleanProduct, status: displayStatus);
     } catch (error) {
       print("⚠️ History Save Warning: $error");
     }
@@ -137,17 +150,26 @@ class ProductController extends GetxController {
 
   Future<void> toggleFavoriteAfterAuthentication() async {
     if (FirebaseAuth.instance.currentUser == null) return;
-    isFavorite.value = !isFavorite.value;
-    Get.snackbar(
-      isFavorite.value ? "Added to Favorites" : "Removed from Favorites",
-      productData['product_name'] ?? 'Product',
-      backgroundColor: isFavorite.value ? Colors.red : Colors.grey,
-      colorText: Colors.white,
-      snackPosition: SnackPosition.BOTTOM,
-      duration: const Duration(seconds: 1),
-      margin: const EdgeInsets.all(16),
-      borderRadius: 12,
-    );
+    final favorites = Get.isRegistered<FavoritesController>()
+        ? Get.find<FavoritesController>()
+        : Get.put(FavoritesController(), permanent: true);
+    isFavorite.value = favorites.toggleProduct({
+      ...productData,
+      'barcode': productData['barcode'] ?? '',
+      'status': displayStatus,
+    });
+    if (!isFavorite.value) {
+      Get.snackbar(
+        'Removed from favorites',
+        productData['product_name'] ?? 'Product',
+        backgroundColor: Colors.grey,
+        colorText: Colors.white,
+        snackPosition: SnackPosition.BOTTOM,
+        duration: const Duration(seconds: 1),
+        margin: const EdgeInsets.all(16),
+        borderRadius: 12,
+      );
+    }
   }
 
   String get ingredients {
@@ -208,106 +230,18 @@ class ProductController extends GetxController {
 
   // --- HALAL STATUS LOGIC ---
   String get halalStatus {
-    final labels = productData['labels']?.toString().toLowerCase() ?? '';
-    final ingText = ingredients.toLowerCase();
+    final classification = ProductStatusClassifier.classify(
+      productData.cast<String, dynamic>(),
+    );
+    statusReason.value = classification.reason;
+    return classification.status;
+  }
 
-    // Product labels are not independently verified as certification.
-    if (labels.contains('halal') ||
-        ingText.contains('halal') ||
-        ingText.contains('halal gelatin')) {
-      statusReason.value =
-          "Product data mentions halal, but certification is not independently verified";
-      return 'unknown';
-    }
-
-    // 2. HARAM
-    final List<String> haramKeywords = [
-      'pork',
-      'porcine',
-      'lard',
-      'bacon',
-      'ham',
-      'swine',
-      'gelatin (pork)',
-      'pork gelatin',
-      'porcine gelatin',
-      'alcohol',
-      'ethanol',
-      'wine',
-      'beer',
-      'rum',
-      'vodka',
-      'whiskey',
-      'brandy',
-      'liquor',
-      'cider',
-      'champagne',
-      'e120',
-      'carmine',
-      'cochineal',
-      'l-cysteine (e920)',
-      'e920',
-      'shellac',
-      'e904',
-    ];
-
-    for (var word in haramKeywords) {
-      if (ingText.contains(word)) {
-        statusReason.value =
-            "Contains Haram ingredient: ${word.capitalizeFirst}";
-        return 'haram';
-      }
-    }
-
-    // 3. MASHBOOH
-    final List<String> masboohKeywords = [
-      'gelatin',
-      'e441',
-      'rennet',
-      'pepsin',
-      'enzymes',
-      'mono- and diglycerides',
-      'monoglycerides',
-      'diglycerides',
-      'e471',
-      'glycerin',
-      'glycerol',
-      'e422',
-      'e542',
-      'whey',
-    ];
-
-    for (var word in masboohKeywords) {
-      if (ingText.contains(word)) {
-        if (ingText.contains('halal gelatin') ||
-            ingText.contains('fish gelatin')) {
-          statusReason.value = "Gelatin from Halal/Fish source";
-          return 'halal';
-        }
-        statusReason.value =
-            "Contains Doubtful ingredient: ${word.capitalizeFirst}";
-        return 'masbooh';
-      }
-    }
-
-    // Vegan or vegetarian labeling alone does not establish halal status.
-    if (labels.contains('vegan') ||
-        labels.contains('vegetarian') ||
-        ingText.contains('vegan')) {
-      statusReason.value =
-          "Vegan or vegetarian labeling alone does not confirm halal status";
-      return 'unknown';
-    }
-
-    // 5. DEFAULT
-    if (ingText.isNotEmpty && ingText != 'not specified') {
-      statusReason.value =
-          "Ingredients are listed, but this check cannot confirm halal status";
-      return 'unknown';
-    }
-
-    statusReason.value = "Ingredients missing or unclear";
-    return 'unknown';
+  String get displayStatus {
+    final product = productData.cast<String, dynamic>();
+    final classification = ProductStatusClassifier.classify(product);
+    statusReason.value = classification.reason;
+    return ProductStatusClassifier.displayLabelFor(classification, product);
   }
 
   Color get halalStatusColor {

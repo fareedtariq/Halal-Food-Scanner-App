@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halal_scanner/features/product/controller/product_controller.dart';
+import 'package:halal_scanner/features/product/controller/product_status_classifier.dart';
 
 void main() {
   group('ProductController halal status', () {
@@ -35,6 +36,38 @@ void main() {
 
       expect(controller.halalStatus, 'unknown');
       expect(controller.statusReason.value, contains('does not confirm halal'));
+    });
+  });
+
+  group('ProductStatusClassifier display labels', () {
+    test(
+      'distinguishes a product halal label from verified classification',
+      () {
+        final product = {
+          'labels': 'en:halal',
+          'ingredients_text': 'flour, water, salt',
+        };
+
+        expect(ProductStatusClassifier.classify(product).status, 'unknown');
+        expect(ProductStatusClassifier.displayLabel(product), 'Labelled halal');
+      },
+    );
+
+    test('falls back to the general ingredient text when English is empty', () {
+      final product = {
+        'ingredients_text_en': '',
+        'ingredients_text': 'pork gelatin',
+      };
+
+      expect(ProductStatusClassifier.classify(product).status, 'haram');
+      expect(ProductStatusClassifier.displayLabel(product), 'Haram');
+    });
+
+    test('keeps ambiguous ingredients distinct from prohibited ones', () {
+      final product = {'ingredients_text': 'milk, whey, flour'};
+
+      expect(ProductStatusClassifier.classify(product).status, 'masbooh');
+      expect(ProductStatusClassifier.displayLabel(product), 'Doubtful');
     });
   });
 }

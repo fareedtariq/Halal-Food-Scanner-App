@@ -6,6 +6,9 @@ import '../../product/views/product_add_view.dart';
 import '../../../services/product_lookup_service.dart';
 
 class ScannerController extends GetxController {
+  ScannerController({this.autoInitialize = true});
+
+  final bool autoInitialize;
   final ProductLookupService _productLookupService = ProductLookupService();
   MobileScannerController? scannerController;
 
@@ -18,8 +21,7 @@ class ScannerController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    print('🚀 [ScannerController] onInit called');
-    initializeScanner();
+    if (autoInitialize) initializeScanner();
   }
 
   Future<void> initializeScanner() async {
@@ -38,7 +40,6 @@ class ScannerController extends GetxController {
 
       isCameraInitialized.value = true;
       print('✅ [ScannerController] Scanner initialized successfully');
-
     } catch (error) {
       print('❌ [ScannerController] Scanner initialization error: $error');
       initializationError.value = error.toString();

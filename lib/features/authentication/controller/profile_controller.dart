@@ -8,6 +8,8 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:halal_scanner/features/authentication/models/user_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'auth_flow_controller.dart';
+import 'auth_flow_policy.dart';
+import '../../home/controller/home_controller.dart';
 
 class ProfileController extends GetxController {
   final formKey = GlobalKey<FormState>();
@@ -20,6 +22,7 @@ class ProfileController extends GetxController {
   final cityCtrl = TextEditingController();
 
   final isLoading = false.obs;
+  final isUsingLocation = false.obs;
 
   final profileImage = Rx<File?>(null);
   final base64Image = ''.obs;
@@ -33,6 +36,8 @@ class ProfileController extends GetxController {
   final selectedCity = Rx<String?>(null);
 
   Object? _profileArguments;
+  AuthFlowRequest? get authRequest =>
+      AuthFlowController.requestFrom(_profileArguments);
 
   @override
   void onInit() {
@@ -108,6 +113,28 @@ class ProfileController extends GetxController {
     final regex = RegExp(r'^[\w\.-]+@([\w-]+\.)+[\w-]{2,4}$');
     if (!regex.hasMatch(v.trim())) return "Invalid email format";
     return null;
+  }
+
+  Future<void> useCurrentLocation() async {
+    if (isUsingLocation.value) return;
+    isUsingLocation.value = true;
+    try {
+      final home = Get.isRegistered<HomeController>()
+          ? Get.find<HomeController>()
+          : Get.put(HomeController(), permanent: true);
+      await home.fetchLocation();
+      final city = home.location.value;
+      const unavailable = {
+        'Location not set',
+        'Enable location services',
+        'Location permission denied',
+        'Unable to fetch location',
+        'Location found',
+      };
+      if (!unavailable.contains(city)) cityCtrl.text = city;
+    } finally {
+      isUsingLocation.value = false;
+    }
   }
 
   Future<void> saveAndContinue() async {

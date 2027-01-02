@@ -2,13 +2,34 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:halal_scanner/services/product_lookup_service.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   group('ProductLookupService', () {
+    setUp(() {
+      SharedPreferences.setMockInitialValues({});
+    });
+
+    test('uses the database-backed catalog API', () async {
+      final client = MockClient((request) async {
+        expect(request.url.path, '/api/v1/products/12345');
+        expect(request.headers['accept'], 'application/json');
+        return http.Response(
+          '{"status":"product_found","product":{"product_name":"Test food","ingredients_text":"flour, water","completeness":0.9}}',
+          200,
+        );
+      });
+
+      final result = await ProductLookupService(client: client).lookup('12345');
+
+      expect(result.outcome, ProductLookupOutcome.found);
+      expect(result.product?['completeness'], 0.9);
+    });
+
     test('classifies a complete product as found', () async {
       final client = MockClient(
         (_) async => http.Response(
-          '{"status":1,"product":{"product_name":"Test food","ingredients_text":"flour, water"}}',
+          '{"status":"product_found","product":{"product_name":"Test food","ingredients_text":"flour, water"}}',
           200,
         ),
       );
@@ -25,7 +46,7 @@ void main() {
       () async {
         final client = MockClient(
           (_) async => http.Response(
-            '{"status":1,"product":{"product_name":"Test food"}}',
+            '{"status":"product_found","product":{"product_name":"Test food"}}',
             200,
           ),
         );
@@ -40,7 +61,7 @@ void main() {
 
     test('classifies an explicit missing product as not found', () async {
       final client = MockClient(
-        (_) async => http.Response('{"status":0,"product":null}', 200),
+        (_) async => http.Response('{"status":"product_not_found"}', 404),
       );
       final service = ProductLookupService(client: client);
 
@@ -87,5 +108,26 @@ void main() {
         expect(result.errorMessage, contains('Could not connect'));
       },
     );
+
+    test('returns cached product when the API is offline', () async {
+      final successClient = MockClient(
+        (_) async => http.Response(
+          '{"status":"product_found","product":{"product_name":"Cached food","ingredients_text":"flour, water"}}',
+          200,
+        ),
+      );
+      await ProductLookupService(client: successClient).lookup('cached-123');
+
+      final offlineClient = MockClient(
+        (_) async => throw http.ClientException('offline'),
+      );
+      final result = await ProductLookupService(
+        client: offlineClient,
+      ).lookup('cached-123');
+
+      expect(result.outcome, ProductLookupOutcome.found);
+      expect(result.isFromCache, isTrue);
+      expect(result.product?['product_name'], 'Cached food');
+    });
   });
 }

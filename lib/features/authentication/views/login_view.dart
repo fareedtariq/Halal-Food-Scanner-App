@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:intl_phone_number_input/intl_phone_number_input.dart';
+import '../../../utils/constants/design_tokens.dart';
+import '../../../widgets/design/design_widgets.dart';
+import '../controller/auth_flow_controller.dart';
+import '../controller/auth_flow_policy.dart';
 import '../controller/login_controller.dart';
 import 'phone_number_field.dart';
-import '../../../utils/constants/colors.dart';
 
 class LoginView extends StatelessWidget {
   const LoginView({super.key});
@@ -10,194 +14,101 @@ class LoginView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final controller = Get.put(LoginController());
+    final request = AuthFlowController.requestFrom(Get.arguments);
+    final title = switch (request?.action) {
+      ProtectedAction.favorite => 'Sign in to save this\nproduct',
+      ProtectedAction.productSubmission => 'Sign in to submit a\nproduct',
+      _ => 'Sign in',
+    };
 
-    final screenWidth = MediaQuery.of(context).size.width;
-    final screenHeight = MediaQuery.of(context).size.height;
-
-    const baseWidth = 440.0;
-    const baseHeight = 956.0;
-
-    double sw(double w) => w * screenWidth / baseWidth;
-    double sh(double h) => h * screenHeight / baseHeight;
-
-    return Scaffold(
-      backgroundColor: FColors.grey100,
-      appBar: AppBar(
-        title: Text(
-          "HalalScans",
-          style: TextStyle(
-            fontFamily: "Poppins",
-            fontWeight: FontWeight.bold,
-            fontSize: sw(20),
-            color: FColors.grey800,
-          ),
-        ),
-        centerTitle: true,
-        backgroundColor: FColors.grey100,
-        elevation: 0,
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: sw(24)),
-            child: Obx(
-              () => Column(
-                children: [
-                  SizedBox(height: sh(40)),
-
-                  // Logo or Icon
-                  Container(
-                    width: sw(100),
-                    height: sw(100),
-                    decoration: BoxDecoration(
-                      color: FColors.primaryColor.withValues(alpha: 0.18),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Image.asset(
-                      "assets/logo.jpg",
-                      width: sw(100),
-                      height: sw(100),
-                    ),
-                  ),
-                  SizedBox(height: sh(32)),
-
-                  // Welcome Text
-                  Text(
-                    "Sign in to continue",
-                    style: TextStyle(
-                      fontFamily: "Poppins",
-                      fontWeight: FontWeight.bold,
-                      fontSize: sw(24),
-                      color: FColors.secondaryColor,
-                    ),
-                  ),
-                  SizedBox(height: sh(12)),
-
-                  // Subtitle
-                  Text(
-                    "Verify your phone number to get started",
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontFamily: "Montserrat",
-                      fontSize: sw(15),
-                      color: FColors.grey600,
-                      height: 1.5,
-                    ),
-                  ),
-                  SizedBox(height: sh(8)),
-
-                  // Additional Info
-                  Text(
-                    "We'll send you a verification code",
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontFamily: "Montserrat",
-                      fontSize: sw(13),
-                      color: FColors.grey600,
-                    ),
-                  ),
-                  SizedBox(height: sh(48)),
-
-                  // Phone Number Field with Country Code
-                  Container(
-                    decoration: BoxDecoration(
-                      color: FColors.white,
-                      border: Border.all(color: FColors.grey300, width: 1.5),
-                      borderRadius: BorderRadius.circular(sw(16)),
-                      boxShadow: [
-                        BoxShadow(
-                          color: FColors.secondaryColor.withValues(alpha: 0.08),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: PhoneNumberField(
-                      controller: controller.phoneController,
-                      onInputChanged: controller.onPhoneNumberChanged,
-                      scaleWidth: sw,
-                      scaleHeight: sh,
-                    ),
-                  ),
-                  SizedBox(height: sh(40)),
-
-                  // Send OTP Button
-                  Container(
-                    width: double.infinity,
-                    height: sh(56),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [
-                          FColors.secondaryColor,
-                          FColors.secondaryColor,
-                        ],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(sw(16)),
-                      boxShadow: [
-                        BoxShadow(
-                          color: FColors.secondaryColor.withValues(alpha: 0.2),
-                          blurRadius: 12,
-                          offset: const Offset(0, 6),
-                        ),
-                      ],
-                    ),
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.transparent,
-                        shadowColor: Colors.transparent,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(sw(16)),
-                        ),
-                      ),
-                      onPressed: controller.isLoading.value
-                          ? null
-                          : controller.sendOTP,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          if (controller.isLoading.value) ...[
-                            SizedBox(
-                              width: sw(18),
-                              height: sw(18),
-                              child: const CircularProgressIndicator(
-                                color: Colors.white,
-                                strokeWidth: 2,
-                              ),
-                            ),
-                            SizedBox(width: sw(10)),
-                          ] else ...[
-                            Icon(
-                              Icons.phone_android,
-                              size: sw(22),
-                              color: Colors.white,
-                            ),
-                            SizedBox(width: sw(8)),
-                          ],
-                          Text(
-                            controller.isLoading.value
-                                ? "Sending OTP..."
-                                : "Send OTP",
-                            style: TextStyle(
-                              fontFamily: "Poppins",
-                              fontWeight: FontWeight.bold,
-                              fontSize: sw(16),
-                              color: Colors.white,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  SizedBox(height: sh(32)),
-                ],
-              ),
-            ),
-          ),
-        ),
+    return Obx(
+      () => PhoneEntryContent(
+        title: title,
+        phoneController: controller.phoneController,
+        isLoading: controller.isLoading.value,
+        onPhoneChanged: controller.onPhoneNumberChanged,
+        onSend: controller.sendOTP,
       ),
     );
   }
+}
+
+class PhoneEntryContent extends StatelessWidget {
+  const PhoneEntryContent({
+    super.key,
+    required this.title,
+    required this.phoneController,
+    required this.isLoading,
+    required this.onPhoneChanged,
+    required this.onSend,
+    this.onBack,
+  });
+
+  final String title;
+  final TextEditingController phoneController;
+  final bool isLoading;
+  final ValueChanged<PhoneNumber> onPhoneChanged;
+  final VoidCallback onSend;
+  final VoidCallback? onBack;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: DesignTokens.background,
+    body: SafeArea(
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+            child: Row(children: [DesignBackButton(onPressed: onBack)]),
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+              children: [
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: SizedBox(
+                    width: 300,
+                    child: Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 28,
+                        height: 34 / 28,
+                        fontWeight: FontWeight.w800,
+                        color: DesignTokens.text,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'We will send a code by SMS. Standard SMS charges may apply.',
+                  style: TextStyle(
+                    fontSize: 15,
+                    height: 22 / 15,
+                    color: DesignTokens.mutedText,
+                  ),
+                ),
+                const SizedBox(height: 22),
+                PhoneNumberField(
+                  controller: phoneController,
+                  onInputChanged: onPhoneChanged,
+                  scaleWidth: (value) => value,
+                  scaleHeight: (value) => value,
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+            child: DesignPrimaryButton(
+              label: 'Send code',
+              loading: isLoading,
+              onPressed: isLoading ? null : onSend,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }

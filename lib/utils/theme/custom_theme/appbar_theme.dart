@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../constants/colors.dart';
+import '../../constants/design_tokens.dart';
 
 class FAppBarTheme {
   FAppBarTheme._();
@@ -8,12 +8,12 @@ class FAppBarTheme {
     elevation: 0,
     centerTitle: true,
     backgroundColor: Colors.transparent,
-    iconTheme: IconThemeData(color: FColors.black, size: 24),
+    iconTheme: IconThemeData(color: DesignTokens.text, size: 24),
     titleTextStyle: TextStyle(
       fontSize: 18,
       fontWeight: FontWeight.w600,
-      color: FColors.black,
-      fontFamily: 'Poppins',
+      color: DesignTokens.text,
+      fontFamily: DesignTokens.fontFamily,
     ),
   );
 
@@ -21,12 +21,12 @@ class FAppBarTheme {
     elevation: 0,
     centerTitle: true,
     backgroundColor: Colors.transparent,
-    iconTheme: IconThemeData(color: FColors.white, size: 24),
+    iconTheme: IconThemeData(color: Colors.white, size: 24),
     titleTextStyle: TextStyle(
       fontSize: 18,
       fontWeight: FontWeight.w600,
-      color: FColors.white,
-      fontFamily: 'Poppins',
+      color: Colors.white,
+      fontFamily: DesignTokens.fontFamily,
     ),
   );
 }

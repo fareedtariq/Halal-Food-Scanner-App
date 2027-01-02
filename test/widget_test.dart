@@ -127,6 +127,7 @@ void main() {
     testWidgets(
       'phone field has a persistent label and full country selector',
       (tester) async {
+        final semantics = tester.ensureSemantics();
         final phoneController = TextEditingController();
         addTearDown(phoneController.dispose);
 
@@ -157,6 +158,7 @@ void main() {
           phoneInput.selectorConfig.selectorType,
           PhoneInputSelectorType.BOTTOM_SHEET,
         );
+        semantics.dispose();
       },
     );
 
