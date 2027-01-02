@@ -77,7 +77,7 @@ class AccountContent extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     children: [
       Padding(
-        padding: const EdgeInsets.fromLTRB(20, 23, 20, 17),
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
         child: const DesignPageHeader(title: 'Profile'),
       ),
       Expanded(
@@ -168,7 +168,7 @@ class _GuestCard extends StatelessWidget {
     padding: const EdgeInsets.all(20),
     decoration: BoxDecoration(
       color: DesignTokens.forest,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(20),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -177,31 +177,37 @@ class _GuestCard extends StatelessWidget {
           'You are a guest',
           style: TextStyle(
             color: Colors.white,
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
+            fontSize: 19,
+            fontWeight: FontWeight.w800,
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         const Text(
           'Sign in to set up your profile. Scanning works without it.',
           maxLines: 2,
-          style: TextStyle(color: Colors.white, fontSize: 13, height: 1.4),
+          style: TextStyle(
+            color: Color(0xFFC9DDD6),
+            fontSize: 14,
+            height: 20 / 14,
+          ),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 11),
         SizedBox(
           width: double.infinity,
-          height: 50,
+          height: 52,
           child: ElevatedButton(
             onPressed: onContinue,
             style: ElevatedButton.styleFrom(
               backgroundColor: DesignTokens.gold,
               foregroundColor: DesignTokens.forest,
               elevation: 0,
-              shape: const StadiumBorder(),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(26),
+              ),
             ),
             child: const Text(
               'Continue with phone',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
             ),
           ),
         ),
@@ -295,8 +301,8 @@ class _ProfileLink extends StatelessWidget {
                   Text(
                     title,
                     style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
                       color: DesignTokens.text,
                     ),
                   ),
@@ -313,7 +319,7 @@ class _ProfileLink extends StatelessWidget {
             ),
             const DesignIcon(
               'assets/design/icons/chevron-right.svg',
-              size: 16,
+              size: 18,
               color: DesignTokens.text,
             ),
           ],

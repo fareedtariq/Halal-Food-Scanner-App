@@ -10,10 +10,10 @@ class HelpAndFeedbackScreen extends StatelessWidget {
     backgroundColor: DesignTokens.background,
     body: SafeArea(
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 23, 20, 0),
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
         children: [
           const DesignPageHeader(title: 'Help and feedback'),
-          const SizedBox(height: 18),
+          const SizedBox(height: 12),
           const _SupportCard(
             title: 'Report a wrong result',
             detail: 'Feedback form not set up',
@@ -37,10 +37,10 @@ class PrivacyScreen extends StatelessWidget {
     backgroundColor: DesignTokens.background,
     body: SafeArea(
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 23, 20, 0),
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
         children: const [
           DesignPageHeader(title: 'Privacy'),
-          SizedBox(height: 18),
+          SizedBox(height: 12),
           _SupportCard(
             title: 'What the app stores',
             detail: 'Privacy policy not configured',

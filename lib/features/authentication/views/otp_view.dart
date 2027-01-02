@@ -70,19 +70,19 @@ class OtpEntryContent extends StatelessWidget {
       child: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 23, 20, 0),
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
             child: Row(children: [DesignBackButton(onPressed: onBack)]),
           ),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 26, 20, 24),
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
               children: [
                 const Text(
                   'Enter the code',
                   style: TextStyle(
-                    fontSize: 24,
-                    height: 1.2,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 28,
+                    height: 34 / 28,
+                    fontWeight: FontWeight.w800,
                     color: DesignTokens.text,
                   ),
                 ),
@@ -90,17 +90,17 @@ class OtpEntryContent extends StatelessWidget {
                 Text(
                   'Sent by SMS to $phone.',
                   style: const TextStyle(
-                    fontSize: 14,
-                    height: 1.4,
+                    fontSize: 15,
+                    height: 22 / 15,
                     color: DesignTokens.mutedText,
                   ),
                 ),
-                const SizedBox(height: 28),
+                const SizedBox(height: 20),
                 const Text(
                   '6-digit code',
                   style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
                     color: DesignTokens.text,
                   ),
                 ),
@@ -135,14 +135,14 @@ class OtpEntryContent extends StatelessWidget {
                       fillColor: DesignTokens.card,
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 16,
-                        vertical: 14,
+                        vertical: 15,
                       ),
                       enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: Color(0xFFB7C4BF)),
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: const BorderSide(color: Color(0xFFAEBBB4)),
                       ),
                       focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(16),
                         borderSide: const BorderSide(
                           color: DesignTokens.forest,
                           width: 1.5,
@@ -151,7 +151,7 @@ class OtpEntryContent extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 20),
                 canResend
                     ? TextButton(
                         onPressed: isLoading ? null : onResend,
@@ -163,7 +163,7 @@ class OtpEntryContent extends StatelessWidget {
                         child: const Text(
                           'Resend code',
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: 14,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -171,7 +171,7 @@ class OtpEntryContent extends StatelessWidget {
                     : Text(
                         'Resend code in 0:${resendSeconds.toString().padLeft(2, '0')}',
                         style: const TextStyle(
-                          fontSize: 11,
+                          fontSize: 14,
                           color: DesignTokens.mutedText,
                         ),
                       ),

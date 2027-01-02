@@ -34,19 +34,19 @@ class ProfileSetupContent extends StatelessWidget {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 23, 20, 0),
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
               child: Row(children: [DesignBackButton(onPressed: onBack)]),
             ),
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 26, 20, 24),
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
                 children: [
                   const Text(
                     'Set up your profile',
                     style: TextStyle(
-                      fontSize: 26,
-                      height: 1.2,
-                      fontWeight: FontWeight.w700,
+                      fontSize: 28,
+                      height: 34 / 28,
+                      fontWeight: FontWeight.w800,
                       color: DesignTokens.text,
                     ),
                   ),
@@ -54,54 +54,64 @@ class ProfileSetupContent extends StatelessWidget {
                   const Text(
                     'Just two details. New users only.',
                     style: TextStyle(
-                      fontSize: 14,
+                      fontSize: 15,
+                      height: 22 / 15,
                       color: DesignTokens.mutedText,
                     ),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 20),
                   const Text(
                     'Your name',
                     style: TextStyle(
                       fontSize: 13,
-                      fontWeight: FontWeight.w700,
+                      height: 15 / 13,
+                      fontWeight: FontWeight.w800,
                       color: DesignTokens.text,
                     ),
                   ),
-                  const SizedBox(height: 5),
-                  TextFormField(
-                    controller: controller.firstNameCtrl,
-                    textCapitalization: TextCapitalization.words,
-                    textInputAction: TextInputAction.next,
-                    decoration: _fieldDecoration('Full name'),
-                    validator: (value) => value == null || value.trim().isEmpty
-                        ? 'Enter your name'
-                        : null,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      color: DesignTokens.text,
+                  const SizedBox(height: 9),
+                  SizedBox(
+                    height: 54,
+                    child: TextFormField(
+                      controller: controller.firstNameCtrl,
+                      textCapitalization: TextCapitalization.words,
+                      textInputAction: TextInputAction.next,
+                      decoration: _fieldDecoration('Full name'),
+                      validator: (value) =>
+                          value == null || value.trim().isEmpty
+                          ? 'Enter your name'
+                          : null,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        color: DesignTokens.text,
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 17),
+                  const SizedBox(height: 18),
                   const Text(
                     'City (optional)',
                     style: TextStyle(
                       fontSize: 13,
-                      fontWeight: FontWeight.w700,
+                      height: 15 / 13,
+                      fontWeight: FontWeight.w800,
                       color: DesignTokens.text,
                     ),
                   ),
-                  const SizedBox(height: 7),
-                  TextFormField(
-                    controller: controller.cityCtrl,
-                    textCapitalization: TextCapitalization.words,
-                    textInputAction: TextInputAction.done,
-                    decoration: _fieldDecoration('Type your city'),
-                    style: const TextStyle(
-                      fontSize: 15,
-                      color: DesignTokens.text,
+                  const SizedBox(height: 11),
+                  SizedBox(
+                    height: 54,
+                    child: TextFormField(
+                      controller: controller.cityCtrl,
+                      textCapitalization: TextCapitalization.words,
+                      textInputAction: TextInputAction.done,
+                      decoration: _fieldDecoration('Type your city'),
+                      style: const TextStyle(
+                        fontSize: 15,
+                        color: DesignTokens.text,
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 19),
                   Obx(
                     () => Semantics(
                       button: true,
@@ -113,6 +123,8 @@ class ProfileSetupContent extends StatelessWidget {
                         style: TextButton.styleFrom(
                           alignment: Alignment.centerLeft,
                           padding: EdgeInsets.zero,
+                          minimumSize: const Size(0, 44),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           foregroundColor: DesignTokens.forest,
                         ),
                         child: Text(
@@ -120,8 +132,8 @@ class ProfileSetupContent extends StatelessWidget {
                               ? 'Getting your location…'
                               : 'Use my current location',
                           style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
                       ),
@@ -156,15 +168,15 @@ class ProfileSetupContent extends StatelessWidget {
     hintText: hint,
     filled: true,
     fillColor: DesignTokens.card,
-    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
     enabledBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
-      borderSide: const BorderSide(color: Color(0xFFB7C4BF)),
+      borderRadius: BorderRadius.circular(16),
+      borderSide: const BorderSide(color: Color(0xFFAEBBB4)),
     ),
     focusedBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(16),
       borderSide: const BorderSide(color: DesignTokens.forest, width: 1.5),
     ),
-    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+    border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
   );
 }

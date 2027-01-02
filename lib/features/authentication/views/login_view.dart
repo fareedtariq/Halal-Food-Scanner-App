@@ -58,12 +58,12 @@ class PhoneEntryContent extends StatelessWidget {
       child: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 23, 20, 0),
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
             child: Row(children: [DesignBackButton(onPressed: onBack)]),
           ),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 26, 20, 24),
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
               children: [
                 Align(
                   alignment: Alignment.centerLeft,
@@ -72,20 +72,20 @@ class PhoneEntryContent extends StatelessWidget {
                     child: Text(
                       title,
                       style: const TextStyle(
-                        fontSize: 26,
-                        height: 1.25,
-                        fontWeight: FontWeight.w700,
+                        fontSize: 28,
+                        height: 34 / 28,
+                        fontWeight: FontWeight.w800,
                         color: DesignTokens.text,
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(height: 11),
+                const SizedBox(height: 8),
                 const Text(
                   'We will send a code by SMS. Standard SMS charges may apply.',
                   style: TextStyle(
-                    fontSize: 14,
-                    height: 1.4,
+                    fontSize: 15,
+                    height: 22 / 15,
                     color: DesignTokens.mutedText,
                   ),
                 ),

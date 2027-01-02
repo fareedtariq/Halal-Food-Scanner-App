@@ -10,10 +10,10 @@ class ResultsMeaningsScreen extends StatelessWidget {
     backgroundColor: DesignTokens.background,
     body: SafeArea(
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 23, 20, 20),
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
         children: [
           const DesignPageHeader(title: 'What results mean'),
-          const SizedBox(height: 17),
+          const SizedBox(height: 12),
           const SizedBox(
             height: 76,
             child: _MeaningCard(
@@ -60,7 +60,7 @@ class _MeaningCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DesignCard(
-    padding: const EdgeInsets.all(14),
+    padding: const EdgeInsets.all(16),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisAlignment: MainAxisAlignment.center,
@@ -68,8 +68,8 @@ class _MeaningCard extends StatelessWidget {
         Text(
           title,
           style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
+            fontSize: 15,
+            fontWeight: FontWeight.w800,
             color: DesignTokens.text,
           ),
         ),
