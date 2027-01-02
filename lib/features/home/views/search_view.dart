@@ -24,14 +24,14 @@ class SearchScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 23, 20, 0),
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const DesignPageHeader(title: 'Search'),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 12),
                   _searchField(searchController),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 11),
                   InkWell(
                     onTap: () async {
                       final uri = Uri.https('world.openfoodfacts.org', '/');
@@ -43,12 +43,12 @@ class SearchScreen extends StatelessWidget {
                     child: const Text(
                       'Results from Open Food Facts',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 13,
                         color: DesignTokens.mutedText,
                       ),
                     ),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 9),
                 ],
               ),
             ),
@@ -102,38 +102,44 @@ class SearchScreen extends StatelessWidget {
     );
   }
 
-  Widget _searchField(c.SearchController controller) => SizedBox(
+  Widget _searchField(c.SearchController controller) => Container(
     height: 58,
-    child: TextField(
-      controller: controller.textCtrl,
-      focusNode: controller.searchFocusNode,
-      textInputAction: TextInputAction.search,
-      onChanged: controller.onSearchChanged,
-      onSubmitted: controller.searchAction,
-      style: const TextStyle(fontSize: 14, color: DesignTokens.text),
-      decoration: InputDecoration(
-        hintText: 'Search by product name',
-        hintStyle: const TextStyle(color: DesignTokens.mutedText),
-        prefixIcon: const Padding(
-          padding: EdgeInsets.fromLTRB(18, 12, 7, 12),
-          child: DesignIcon(
-            'assets/design/icons/search.svg',
-            size: 18,
-            color: DesignTokens.forest,
+    padding: const EdgeInsets.symmetric(horizontal: 18),
+    decoration: BoxDecoration(
+      color: DesignTokens.card,
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: DesignTokens.forest, width: 2),
+    ),
+    child: Row(
+      children: [
+        const DesignIcon(
+          'assets/design/icons/search.svg',
+          size: 20,
+          color: DesignTokens.forest,
+        ),
+        const SizedBox(width: 13),
+        Expanded(
+          child: TextField(
+            controller: controller.textCtrl,
+            focusNode: controller.searchFocusNode,
+            textInputAction: TextInputAction.search,
+            onChanged: controller.onSearchChanged,
+            onSubmitted: controller.searchAction,
+            textAlignVertical: TextAlignVertical.center,
+            style: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w500,
+              color: DesignTokens.text,
+            ),
+            decoration: const InputDecoration(
+              hintText: 'Search by product name',
+              hintStyle: TextStyle(color: DesignTokens.mutedText),
+              border: InputBorder.none,
+              isCollapsed: true,
+            ),
           ),
         ),
-        filled: true,
-        fillColor: DesignTokens.card,
-        contentPadding: const EdgeInsets.symmetric(vertical: 12),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: DesignTokens.forest, width: 2),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: DesignTokens.forest, width: 1.5),
-        ),
-      ),
+      ],
     ),
   );
 }
@@ -170,7 +176,7 @@ class _SearchResultCard extends StatelessWidget {
                   initialProduct: product.toJson(),
                 ),
               ),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         child: DesignCard(
           padding: const EdgeInsets.all(14),
           child: Row(
@@ -180,8 +186,8 @@ class _SearchResultCard extends StatelessWidget {
                 height: 48,
                 clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
-                  color: DesignTokens.placeholder,
-                  borderRadius: BorderRadius.circular(10),
+                  color: DesignTokens.thumbnailPlaceholder,
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: image == null || image.isEmpty
                     ? const SizedBox.shrink()
@@ -205,7 +211,7 @@ class _SearchResultCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontSize: 14,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w800,
                         color: DesignTokens.text,
                       ),
                     ),

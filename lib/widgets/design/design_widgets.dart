@@ -60,7 +60,7 @@ class DesignPrimaryButton extends StatelessWidget {
             )
           : Text(
               label,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
             ),
     ),
   );
@@ -72,20 +72,26 @@ class DesignBackButton extends StatelessWidget {
   final VoidCallback? onPressed;
 
   @override
-  Widget build(BuildContext context) => IconButton(
-    tooltip: 'Back',
-    onPressed: onPressed ?? () => Navigator.of(context).maybePop(),
-    padding: EdgeInsets.zero,
-    constraints: const BoxConstraints.tightFor(width: 40, height: 36),
-    style: IconButton.styleFrom(
-      minimumSize: const Size(40, 36),
-      padding: EdgeInsets.zero,
-      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-    ),
-    icon: const DesignIcon(
-      'assets/design/icons/back.svg',
-      size: 20,
-      color: DesignTokens.text,
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: 'Back',
+    child: Tooltip(
+      message: 'Back',
+      child: InkWell(
+        onTap: onPressed ?? () => Navigator.of(context).maybePop(),
+        borderRadius: BorderRadius.circular(22),
+        child: const SizedBox(
+          width: 44,
+          height: 44,
+          child: Center(
+            child: DesignIcon(
+              'assets/design/icons/back.svg',
+              size: 24,
+              color: DesignTokens.text,
+            ),
+          ),
+        ),
+      ),
     ),
   );
 }
@@ -100,13 +106,13 @@ class DesignPageHeader extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     children: [
       DesignBackButton(onPressed: onBack),
-      const SizedBox(width: 12),
+      const SizedBox(width: 8),
       Expanded(
         child: Text(
           title,
           style: const TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.w700,
+            fontSize: 22,
+            fontWeight: FontWeight.w800,
             color: DesignTokens.text,
           ),
         ),
@@ -148,31 +154,35 @@ class DesignStatusBadge extends StatelessWidget {
     final (label, color, background) = switch (normalized) {
       final value when value.contains('haram') => (
         'Haram',
-        const Color(0xFF9B342B),
+        const Color(0xFF9B1C11),
         DesignTokens.haram,
       ),
       final value when value.contains('doubt') || value.contains('masbooh') => (
         'Doubtful',
-        const Color(0xFF8A5D00),
+        const Color(0xFF704500),
         DesignTokens.doubtful,
       ),
       final value when value.contains('halal') || value.contains('certified') =>
-        ('Labelled halal', const Color(0xFF17633D), DesignTokens.labeledHalal),
-      _ => ('Not verified', DesignTokens.mutedText, DesignTokens.notVerified),
+        ('Labelled halal', const Color(0xFF14603A), DesignTokens.labeledHalal),
+      _ => ('Not verified', const Color(0xFF3F4A46), DesignTokens.notVerified),
     };
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-          color: color,
+    return Transform.translate(
+      offset: const Offset(0, 1.5),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: background,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            height: 1.25,
+            fontWeight: FontWeight.w800,
+            color: color,
+          ),
         ),
       ),
     );
@@ -267,68 +277,73 @@ class DesignBottomNavigation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bottomInset = MediaQuery.paddingOf(context).bottom;
     return Container(
-      height: 96,
-      padding: EdgeInsets.only(bottom: bottomInset),
+      height: 97,
       decoration: const BoxDecoration(
         color: DesignTokens.card,
         border: Border(top: BorderSide(color: Color(0xFFDCE3DE))),
       ),
-      child: Row(
-        children: [
-          Expanded(
-            child: _NavItem(
-              asset: 'assets/design/icons/home.svg',
-              label: 'Home',
-              selected: !historySelected,
-              onPressed: onHome,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 13, 16, 24),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 60,
+              height: 56,
+              child: _NavItem(
+                asset: 'assets/design/icons/home.svg',
+                label: 'Home',
+                selected: !historySelected,
+                onPressed: onHome,
+              ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: SizedBox(
-              width: 214,
-              height: 60,
-              child: ElevatedButton(
-                onPressed: onScan,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: DesignTokens.gold,
-                  foregroundColor: DesignTokens.forest,
-                  elevation: 0,
-                  shape: const StadiumBorder(),
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                ),
-                child: const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    DesignIcon(
-                      'assets/design/icons/scan-medium.svg',
-                      size: 20,
-                      color: DesignTokens.forest,
-                    ),
-                    SizedBox(width: 10),
-                    Text(
-                      'Scan barcode',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
+            const SizedBox(width: 12),
+            Expanded(
+              child: SizedBox(
+                height: 60,
+                child: ElevatedButton(
+                  onPressed: onScan,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: DesignTokens.gold,
+                    foregroundColor: DesignTokens.forest,
+                    elevation: 0,
+                    shape: const StadiumBorder(),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                  ),
+                  child: const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      DesignIcon(
+                        'assets/design/icons/scan-medium.svg',
+                        size: 24,
+                        color: DesignTokens.forest,
                       ),
-                    ),
-                  ],
+                      SizedBox(width: 10),
+                      Text(
+                        'Scan barcode',
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-          Expanded(
-            child: _NavItem(
-              asset: 'assets/design/icons/history.svg',
-              label: 'History',
-              selected: historySelected,
-              onPressed: onHistory,
+            const SizedBox(width: 12),
+            SizedBox(
+              width: 60,
+              height: 56,
+              child: _NavItem(
+                asset: 'assets/design/icons/history.svg',
+                label: 'History',
+                selected: historySelected,
+                onPressed: onHistory,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -359,7 +374,7 @@ class _NavItem extends StatelessWidget {
         children: [
           DesignIcon(
             asset,
-            size: 20,
+            size: 22,
             color: selected ? DesignTokens.forest : DesignTokens.mutedText,
           ),
           const SizedBox(height: 4),
@@ -367,7 +382,7 @@ class _NavItem extends StatelessWidget {
             label,
             style: TextStyle(
               fontSize: 12,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
+              fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
               color: selected ? DesignTokens.forest : DesignTokens.mutedText,
             ),
           ),

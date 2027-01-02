@@ -26,18 +26,19 @@ class HomeScreen extends StatelessWidget {
       child: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _topBar(),
-                const SizedBox(height: 22),
+                const SizedBox(height: 20),
                 const Text.rich(
                   TextSpan(
                     style: TextStyle(
-                      fontSize: 36,
-                      height: 1.1,
-                      fontWeight: FontWeight.w700,
+                      fontSize: 34,
+                      height: 40 / 34,
+                      letterSpacing: -0.8,
+                      fontWeight: FontWeight.w800,
                       color: Colors.white,
                     ),
                     children: [
@@ -74,8 +75,8 @@ class HomeScreen extends StatelessWidget {
         'HalalScans',
         style: TextStyle(
           color: Colors.white,
-          fontSize: 15,
-          fontWeight: FontWeight.w700,
+          fontSize: 17,
+          fontWeight: FontWeight.w800,
         ),
       ),
       const Spacer(),
@@ -86,12 +87,12 @@ class HomeScreen extends StatelessWidget {
           onTap: () => Get.to(() => const AccountScreen()),
           customBorder: const CircleBorder(),
           child: Container(
-            width: 46,
-            height: 46,
+            width: 44,
+            height: 44,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: Colors.white.withValues(alpha: 0.08),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
+              color: const Color(0xFF124239),
+              border: Border.all(color: const Color(0xFF3D675E)),
             ),
             alignment: Alignment.center,
             child: const DesignIcon(
@@ -110,25 +111,29 @@ class HomeScreen extends StatelessWidget {
     label: 'Search by product name',
     child: InkWell(
       onTap: () => Get.to(() => const SearchScreen()),
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(16),
       child: Container(
         height: 54,
         padding: const EdgeInsets.symmetric(horizontal: 18),
         decoration: BoxDecoration(
           color: DesignTokens.card,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(16),
         ),
         child: const Row(
           children: [
             DesignIcon(
               'assets/design/icons/search.svg',
-              size: 18,
+              size: 20,
               color: DesignTokens.forest,
             ),
             SizedBox(width: 12),
             Text(
               'Search by product name',
-              style: TextStyle(fontSize: 14, color: DesignTokens.mutedText),
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w500,
+                color: DesignTokens.mutedText,
+              ),
             ),
           ],
         ),
@@ -139,17 +144,17 @@ class HomeScreen extends StatelessWidget {
   Widget _recentScans() => Container(
     decoration: const BoxDecoration(
       color: DesignTokens.background,
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
     ),
-    padding: const EdgeInsets.fromLTRB(20, 23, 20, 0),
+    padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
           'Recent scans',
           style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
+            fontSize: 17,
+            fontWeight: FontWeight.w800,
             color: DesignTokens.text,
           ),
         ),
@@ -200,10 +205,10 @@ class _EmptyRecentScans extends StatelessWidget {
       children: [
         DesignIcon(
           'assets/design/icons/scan-medium.svg',
-          size: 42,
+          size: 56,
           color: DesignTokens.forest,
         ),
-        SizedBox(height: 16),
+        SizedBox(height: 12),
         Text(
           'Point your camera at a barcode.\nNo sign-up needed.',
           textAlign: TextAlign.center,

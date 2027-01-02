@@ -23,20 +23,20 @@ class HistoryScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 23, 20, 0),
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const DesignPageHeader(title: 'History'),
-                  const SizedBox(height: 17),
+                  const SizedBox(height: 10),
                   const Text(
                     'Saved on this phone only. Tap a product to open it.',
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: 13,
                       color: DesignTokens.mutedText,
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 11),
                 ],
               ),
             ),
@@ -123,8 +123,8 @@ class _HistoryItemCard extends StatelessWidget {
               height: 48,
               clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(
-                color: DesignTokens.placeholder,
-                borderRadius: BorderRadius.circular(10),
+                color: DesignTokens.thumbnailPlaceholder,
+                borderRadius: BorderRadius.circular(12),
               ),
               child: item.imageUrl.isEmpty
                   ? const SizedBox.shrink()
@@ -148,7 +148,7 @@ class _HistoryItemCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontSize: 14,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w800,
                       color: DesignTokens.text,
                     ),
                   ),
